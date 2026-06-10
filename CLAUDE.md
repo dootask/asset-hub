@@ -131,9 +131,3 @@ lib/types/         - TypeScript 类型定义
 | `30-feature-plan.md` | 功能需求、模块边界 |
 | `40-workflow-approval.md` | 审批流程、状态机、DooTask 待办集成 |
 | `50-permissions.md` | 权限模型、公司/角色管理 |
-
-## 扩展规则
-
-详见 @.claude/rules/graphiti.md 了解 Graphiti 长期记忆集成。
-
-Graphiti 用于持久化跨会话的用户偏好、工作流程、重要约束和关键事实，统一使用 `group_id: "dootask-plugin-asset-hub"`。在进行实质性工作前应先查询已有记忆，发现可复用的偏好/流程/约束时应及时写入。
