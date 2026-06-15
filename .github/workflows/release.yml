@@ -52,14 +52,10 @@ jobs:
       - name: Create dootask-plugin tar.gz package
         run: |
           cd dootask-plugin
-          base_version="1.0.0"
           raw_tag="${{ github.ref_name }}"
           normalized_tag="${raw_tag#v}"
-          version_dir="$base_version"
-          if [ "$normalized_tag" != "$base_version" ]; then
-            mv "$base_version" "$normalized_tag"
-            version_dir="$normalized_tag"
-          fi
+          mv version "$normalized_tag"
+          version_dir="$normalized_tag"
           compose_file="$version_dir/docker-compose.yml"
           if [ -f "$compose_file" ]; then
             released_at="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
