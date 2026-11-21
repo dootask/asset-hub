@@ -8,7 +8,7 @@ import {
 import { getAssetCategoryByCode } from "@/lib/repositories/asset-categories";
 import type { CreateAssetPayload } from "@/lib/types/asset";
 import { getCompanyByCode } from "@/lib/repositories/companies";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 function sanitizeOptionalDate(value: unknown, fieldLabel: string): string | undefined {
@@ -175,7 +175,7 @@ export async function PUT(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以更新资产。" },
@@ -215,7 +215,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以删除资产。" },

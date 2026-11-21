@@ -17,8 +17,11 @@ import {
   handleBorrowOperationCreated,
   handleReturnOperationCreated,
 } from "@/lib/services/borrow-tracking";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
-import { resolveServerFromRequest } from "@/lib/integrations/dootask-server-client";
+import {
+  createDooTaskClientFromRequest,
+  resolveRequestUser,
+} from "@/lib/utils/request-user";
+import { ensureNotifyBot } from "@/lib/services/notify-bot";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 const VALID_OPERATION_TYPES = OPERATION_TYPES.map((item) => item.value);
@@ -83,7 +86,7 @@ function sanitizeOperationPayload(
 }
 
 export async function POST(request: Request, { params }: RouteContext) {
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以录入资产操作记录。" },
@@ -119,12 +122,11 @@ export async function POST(request: Request, { params }: RouteContext) {
     const operation = createAssetOperation(id, payload);
     applyOperationSideEffects(asset, operation);
     if (operation.type === "borrow") {
-      const user = extractUserFromRequest(request);
-      const serverOrigin = resolveServerFromRequest(request);
       handleBorrowOperationCreated(asset.id, operation, {
-        borrowerToken: user?.token ?? null,
-        serverOrigin,
+        notifyUserId: user?.id ?? null,
+        notifyLocale: user?.locale ?? null,
       });
+      void ensureNotifyBot(await createDooTaskClientFromRequest(request));
     } else if (operation.type === "return") {
       handleReturnOperationCreated(asset.id, operation);
     }

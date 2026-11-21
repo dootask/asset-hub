@@ -6,7 +6,7 @@ import {
 import { ensureAdminApiAccess } from "@/lib/server/api-guards";
 
 export async function GET(request: Request) {
-  const forbidden = ensureAdminApiAccess(
+  const forbidden = await ensureAdminApiAccess(
     request,
     "只有系统管理员可以查看告警设置。",
   );
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const forbidden = ensureAdminApiAccess(
+  const forbidden = await ensureAdminApiAccess(
     request,
     "只有系统管理员可以修改告警设置。",
   );

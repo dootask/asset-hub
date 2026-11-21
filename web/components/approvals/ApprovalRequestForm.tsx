@@ -9,12 +9,8 @@ import {
 } from "@/lib/types/approval";
 import type { ActionConfig } from "@/lib/types/action-config";
 import { approvalTypeToActionConfigId } from "@/lib/utils/action-config";
-import {
-  selectUsers,
-  isMicroApp,
-  appReady,
-  fetchUserBasic,
-} from "@dootask/tools";
+import { fetchUsers, selectUsers } from "@dootask/tools";
+import { hosted } from "@/lib/dootask";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -220,12 +216,11 @@ export default function ApprovalRequestForm({
   useEffect(() => {
     async function detect() {
       try {
-        const micro = await isMicroApp();
+        const micro = await hosted();
         if (!micro) {
           setCanUseSelector(false);
           return;
         }
-        await appReady();
         setCanUseSelector(true);
       } catch {
         setCanUseSelector(false);
@@ -527,7 +522,7 @@ export default function ApprovalRequestForm({
     if (typeof entry === "string" || typeof entry === "number") {
       const id = Number(entry);
       try {
-        const list = await fetchUserBasic([id]);
+        const list = await fetchUsers([id]);
         const info = Array.isArray(list) ? list[0] : undefined;
         return {
           id,
@@ -548,7 +543,7 @@ export default function ApprovalRequestForm({
     }
 
     try {
-      const list = await fetchUserBasic([Number(id)]);
+      const list = await fetchUsers([Number(id)]);
       const info = Array.isArray(list) ? list[0] : undefined;
       return {
         id,
@@ -572,9 +567,7 @@ export default function ApprovalRequestForm({
     setSelectingApprover(true);
     try {
       const result = (await selectUsers({
-        multipleMax: 1,
-        showSelectAll: false,
-        showDialog: false,
+        max: 1,
       }).catch(() => null)) as SelectUsersReturn;
       const entry = normalizeSelectedUser(result);
       const pick = await resolveSelectedApprover(entry);
@@ -618,9 +611,7 @@ export default function ApprovalRequestForm({
     setSelectingCc(true);
     try {
       const result = (await selectUsers({
-        multipleMax: 20,
-        showSelectAll: true,
-        showDialog: false,
+        max: 20,
       }).catch(() => null)) as SelectUsersReturn;
 
       const rawUsers = normalizeSelectedUsers(result);

@@ -3,7 +3,7 @@ import {
   getApprovalRequestById,
   isApprovalCcRecipient,
 } from "@/lib/repositories/approvals";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 export async function GET(
@@ -11,7 +11,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   const currentUserId = user?.id ? String(user.id) : "";
   if (!currentUserId) {
     return NextResponse.json(

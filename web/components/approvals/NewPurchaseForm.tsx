@@ -29,12 +29,8 @@ import type { Asset } from "@/lib/types/asset";
 import type { Company } from "@/lib/types/system";
 import type { Role } from "@/lib/types/system";
 import { Switch } from "@/components/ui/switch";
-import {
-  selectUsers,
-  isMicroApp,
-  appReady,
-  fetchUserBasic,
-} from "@dootask/tools";
+import { fetchUsers, selectUsers } from "@dootask/tools";
+import { hosted } from "@/lib/dootask";
 import type { ActionConfig } from "@/lib/types/action-config";
 import { approvalTypeToActionConfigId } from "@/lib/utils/action-config";
 import { deriveOperationTemplateFields } from "@/lib/config/operation-template-fields";
@@ -170,9 +166,8 @@ export default function NewPurchaseForm({
   useEffect(() => {
     async function init() {
       try {
-        const micro = await isMicroApp();
+        const micro = await hosted();
         if (micro) {
-          await appReady();
           setCanUseSelector(true);
         }
       } catch {}
@@ -737,7 +732,7 @@ export default function NewPurchaseForm({
 
     if (id && !name) {
       try {
-        const list = await fetchUserBasic([Number(id)]);
+        const list = await fetchUsers([Number(id)]);
         if (Array.isArray(list) && list[0]) {
           name = list[0].nickname || list[0].name || "";
         }
@@ -759,9 +754,7 @@ export default function NewPurchaseForm({
     setSelectingApprover(true);
     try {
       const result = (await selectUsers({
-        multipleMax: 1,
-        showSelectAll: false,
-        showDialog: false,
+        max: 1,
       }).catch(() => null)) as SelectUsersReturn;
 
       let entry: DootaskUser | null = null;
@@ -788,9 +781,7 @@ export default function NewPurchaseForm({
     setSelectingCc(true);
     try {
       const result = (await selectUsers({
-        multipleMax: 20,
-        showSelectAll: true,
-        showDialog: false,
+        max: 20,
       }).catch(() => null)) as SelectUsersReturn;
 
       const rawUsers = normalizeSelectedUsers(result);

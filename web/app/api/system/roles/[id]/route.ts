@@ -5,7 +5,7 @@ import {
   updateRole,
 } from "@/lib/repositories/roles";
 import type { CreateRolePayload } from "@/lib/types/system";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 function sanitizeMembers(value: unknown): string[] {
@@ -40,8 +40,8 @@ function sanitizePayload(
   };
 }
 
-function ensureAdmin(request: Request) {
-  const user = extractUserFromRequest(request);
+async function ensureAdmin(request: Request) {
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以管理角色。" },
@@ -71,7 +71,7 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) {
     return forbidden;
   }
@@ -102,7 +102,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) {
     return forbidden;
   }

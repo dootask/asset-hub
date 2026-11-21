@@ -4,8 +4,9 @@ import { extractOwnerFromOperationMetadata } from "@/lib/utils/asset-state";
 import { extractOperationTemplateMetadata } from "@/lib/utils/operation-template";
 
 export type BorrowOperationContext = {
-  borrowerToken?: string | null;
-  serverOrigin?: string | null;
+  /** 逾期提醒的接收人（登记借用的用户）及其界面语言 */
+  notifyUserId?: string | null;
+  notifyLocale?: string | null;
 };
 
 function extractPlannedReturnDate(operation: AssetOperation) {
@@ -27,8 +28,8 @@ export function handleBorrowOperationCreated(
     borrower:
       extractOwnerFromOperationMetadata(operation.metadata ?? undefined) ?? null,
     plannedReturnDate: extractPlannedReturnDate(operation),
-    borrowerToken: context?.borrowerToken ?? null,
-    serverOrigin: context?.serverOrigin ?? null,
+    notifyUserId: context?.notifyUserId ?? null,
+    notifyLocale: context?.notifyLocale ?? null,
   });
 }
 

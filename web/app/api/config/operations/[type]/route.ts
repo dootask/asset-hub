@@ -54,13 +54,13 @@ export async function GET(_request: Request, { params }: RouteContext) {
   }
 }
 
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 // ... existing imports ...
 
-function ensureAdmin(request: Request) {
-  const user = extractUserFromRequest(request);
+async function ensureAdmin(request: Request) {
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以修改操作模板。" },
@@ -71,7 +71,7 @@ function ensureAdmin(request: Request) {
 }
 
 export async function PUT(request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) {
     return forbidden;
   }

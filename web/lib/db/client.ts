@@ -342,6 +342,28 @@ function migrateConsumableOperationsTable(database: Database.Database) {
   });
 }
 
+function migrateBorrowRecordsTable(database: Database.Database) {
+  const columns = getColumnNames(database, "asset_borrow_records");
+  // 旧版存登记人的 DooTask 令牌用于定时提醒；应用令牌两小时过期，改为存接收人 ID、由通知机器人发送
+  const statements = [
+    !columns.has("notify_user_id") &&
+      "ALTER TABLE asset_borrow_records ADD COLUMN notify_user_id TEXT",
+    !columns.has("notify_locale") &&
+      "ALTER TABLE asset_borrow_records ADD COLUMN notify_locale TEXT",
+    columns.has("borrower_token") &&
+      "ALTER TABLE asset_borrow_records DROP COLUMN borrower_token",
+    columns.has("server_origin") &&
+      "ALTER TABLE asset_borrow_records DROP COLUMN server_origin",
+  ].filter((sql): sql is string => Boolean(sql));
+  statements.forEach((sql) => {
+    try {
+      database.exec(sql);
+    } catch (error) {
+      console.error(`Failed to migrate asset_borrow_records: ${sql}`, error);
+    }
+  });
+}
+
 function seedTableIfEmpty(
   database: Database.Database,
   table: string,
@@ -518,6 +540,7 @@ function ensureDatabase() {
   migrateConsumableCategoriesTable(db);
   migrateConsumablesTable(db);
   migrateConsumableOperationsTable(db);
+  migrateBorrowRecordsTable(db);
 
   // 系统配置（必须插入）
   seedSystemConfig(db);

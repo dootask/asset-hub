@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { permanentlyDeleteAsset } from "@/lib/repositories/assets";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 type RouteContext = {
@@ -8,7 +8,7 @@ type RouteContext = {
 };
 
 export async function DELETE(request: Request, { params }: RouteContext) {
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以永久删除资产。" },

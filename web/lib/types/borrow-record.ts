@@ -5,8 +5,9 @@ export interface BorrowRecord {
   assetId: string;
   borrowOperationId: string;
   borrower?: string | null;
-  borrowerToken?: string | null;
-  serverOrigin?: string | null;
+  /** 逾期提醒的接收人（登记借用的用户）及其界面语言 */
+  notifyUserId?: string | null;
+  notifyLocale?: string | null;
   plannedReturnDate?: string | null;
   status: BorrowRecordStatus;
   returnOperationId?: string | null;

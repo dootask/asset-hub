@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { appReady, fetchUserBasic, isMicroApp, selectUsers } from "@dootask/tools";
+import { fetchUsers, selectUsers } from "@dootask/tools";
+import { hosted } from "@/lib/dootask";
 import { fetchUserBasicBatched } from "@/lib/utils/dootask-users";
 import {
   CONSUMABLE_ACTION_CONFIGS,
@@ -204,12 +205,11 @@ export default function ConsumableOperationForm({
     let active = true;
     async function detectSelector() {
       try {
-        const micro = await isMicroApp();
+        const micro = await hosted();
         if (!micro) {
           if (active) setSelectorReady(false);
           return;
         }
-        await appReady();
         if (active) setSelectorReady(true);
       } catch {
         if (active) setSelectorReady(false);
@@ -228,7 +228,7 @@ export default function ConsumableOperationForm({
       const numeric = Number(approverId);
       if (!Number.isFinite(numeric)) return;
       try {
-        const users = await fetchUserBasic([numeric]);
+        const users = await fetchUsers([numeric]);
         if (cancelled) return;
         const info = Array.isArray(users) ? users[0] : undefined;
         const name = info?.nickname ?? info?.name;
@@ -724,9 +724,7 @@ export default function ConsumableOperationForm({
                       setSelectingApprover(true);
                       try {
                         const result = (await selectUsers({
-                          multipleMax: 1,
-                          showSelectAll: false,
-                          showDialog: false,
+                          max: 1,
                         }).catch(() => null)) as SelectUsersReturn | null;
                         const entry = Array.isArray(result)
                           ? result[0]

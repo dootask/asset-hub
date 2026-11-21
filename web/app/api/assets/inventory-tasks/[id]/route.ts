@@ -17,7 +17,7 @@ interface RouteContext {
 }
 
 export async function GET(_request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdminApiAccess(
+  const forbidden = await ensureAdminApiAccess(
     _request,
     "只有系统管理员可以查看盘点任务详情。",
   );
@@ -35,7 +35,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 }
 
 export async function PUT(request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdminApiAccess(request, "只有系统管理员可以更新盘点任务。");
+  const forbidden = await ensureAdminApiAccess(request, "只有系统管理员可以更新盘点任务。");
   if (forbidden) return forbidden;
 
   const { id } = await params;

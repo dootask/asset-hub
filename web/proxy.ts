@@ -4,6 +4,11 @@ import { normalizeLocale } from "@/lib/i18n";
 
 const BASE_PATH = "/apps/asset-hub";
 
+const DETAIL_PARAMS = [
+  ["asset", "assets"],
+  ["approval", "approvals"],
+] as const;
+
 function isSystemPath(path: string) {
   return (
     path.startsWith("/api") ||
@@ -54,6 +59,23 @@ export function proxy(request: NextRequest) {
       url.searchParams.set(key, value);
     });
     return NextResponse.redirect(url);
+  }
+
+  // 消息卡片经 DooTask 打开首页并带上 ?asset=<id> / ?approval=<id>，这里转到对应详情页
+  if (segments.length === 1) {
+    const detail = DETAIL_PARAMS.find(([param]) => nextUrl.searchParams.get(param));
+    if (detail) {
+      const [param, section] = detail;
+      const id = nextUrl.searchParams.get(param)!;
+      const url = new URL(
+        `${BASE_PATH}/${normalized}/${section}/${encodeURIComponent(id)}`,
+        request.url,
+      );
+      nextUrl.searchParams.forEach((value, key) => {
+        if (key !== param) url.searchParams.set(key, value);
+      });
+      return NextResponse.redirect(url);
+    }
   }
 
   return NextResponse.next();

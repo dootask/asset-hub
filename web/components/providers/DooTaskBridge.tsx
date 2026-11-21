@@ -2,63 +2,49 @@
 
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
-import {
-  appReady,
-  getThemeName,
-  isMicroApp,
-  getUserInfo,
-  getBaseUrl,
-  getUserToken,
-} from "@dootask/tools";
-import { normalizeUserId } from "@/lib/utils/user-id";
+import { getTheme, getUserInfo, onThemeChange } from "@dootask/tools";
+import { hosted } from "@/lib/dootask";
 import {
   dispatchAuthEvent,
   setStoredAuth,
-  setStoredBaseUrl,
   setStoredLocale,
   type StoredAuth,
 } from "@/lib/utils/auth-storage";
 
+/** 在 DooTask 里时同步当前用户（供界面展示与权限判断），主题实时跟随 DooTask */
 export default function DooTaskBridge({ locale }: { locale?: string } = {}) {
   const { setTheme } = useTheme();
   useEffect(() => {
-    async function syncThemeAndUser() {
+    let cancelled = false;
+    let offTheme: (() => void) | null = null;
+
+    async function sync() {
+      if (!(await hosted()) || cancelled) return;
       try {
-        const micro = await isMicroApp();
-        if (!micro) return;
+        const [theme, user] = await Promise.all([getTheme(), getUserInfo()]);
+        if (cancelled) return;
+        setTheme(theme);
+        offTheme = onThemeChange(setTheme);
 
-        await appReady();
-        const theme = await getThemeName();
-        setTheme(theme.includes("dark") ? "dark" : "light");
-
-        const [user, token, baseUrl] = await Promise.all([
-          getUserInfo(),
-          getUserToken().catch(() => null),
-          getBaseUrl().catch(() => null),
-        ]);
-        const normalizedId = normalizeUserId((user as { userid?: unknown })?.userid);
-        const authPayload: StoredAuth | null =
-          normalizedId === null
-            ? null
-            : {
-                userId: String(normalizedId),
-                nickname: (user as { nickname?: string })?.nickname,
-                email: (user as { email?: string })?.email,
-                token: token ?? (user as { token?: string })?.token,
-                locale,
-                baseUrl: typeof baseUrl === "string" && baseUrl.trim() ? baseUrl.trim() : undefined,
-              };
-
+        const authPayload: StoredAuth = {
+          userId: String(user.userid),
+          nickname: user.nickname,
+          email: user.email,
+          locale,
+        };
         setStoredAuth(authPayload);
-        setStoredLocale(authPayload?.locale ?? null);
-        setStoredBaseUrl(authPayload?.baseUrl ?? null);
+        setStoredLocale(locale ?? null);
         dispatchAuthEvent(authPayload);
-      } catch {
-        // Ignore errors when运行在独立模式
+      } catch (error) {
+        console.error("Failed to sync with DooTask", error);
       }
     }
 
-    syncThemeAndUser();
+    void sync();
+    return () => {
+      cancelled = true;
+      offTheme?.();
+    };
   }, [setTheme, locale]);
 
   return null;

@@ -1,25 +1,16 @@
 import { normalizeLocale } from "@/lib/i18n";
 import type { ApprovalRequest } from "@/lib/types/approval";
 import { listApprovalCcRecipients } from "@/lib/repositories/approvals";
-import { createDooTaskClientFromRequest } from "@/lib/integrations/dootask-server-client";
+import { createDooTaskClientFromRequest } from "@/lib/utils/request-user";
 import { sendApprovalBotMessage } from "@/lib/integrations/dootask-notifications-server";
+import { buildApprovalCard } from "@/lib/services/message-cards";
 
 function buildOpenMicroAppLine(approval: ApprovalRequest, locale?: string) {
   const lang = normalizeLocale(locale);
-  const detailUrl = `/apps/asset-hub/{system_lang}/approvals/${approval.id}?theme={system_theme}`;
-  const appConfig = JSON.stringify({
-    id: "asset-hub",
-    name: "asset-hub-details",
-    immersive: true,
-    keep_alive: false,
-    url_type: "iframe",
-    url: detailUrl,
-  });
-  const label =
-    lang === "zh"
-      ? "查看详情：点击查看审批详情"
-      : "Details: Click to view approval";
-  return `> <div class="open-micro-app" data-app-config='${appConfig}'>${label}</div>`;
+  return buildApprovalCard(
+    approval.id,
+    lang === "zh" ? "查看详情：点击查看审批详情" : "Details: Click to view approval",
+  );
 }
 
 function buildApprovalCreatedText(approval: ApprovalRequest, locale?: string) {
@@ -91,7 +82,7 @@ export async function notifyApprovalCreated(params: {
   approval: ApprovalRequest;
   locale?: string;
 }) {
-  const client = createDooTaskClientFromRequest(params.request);
+  const client = await createDooTaskClientFromRequest(params.request);
   if (!client) return;
   await sendApprovalBotMessage({
     client,
@@ -156,7 +147,7 @@ export async function notifyApprovalReassigned(params: {
   previousApproverLabel?: string;
   comment?: string;
 }) {
-  const client = createDooTaskClientFromRequest(params.request);
+  const client = await createDooTaskClientFromRequest(params.request);
   if (!client) return;
   await sendApprovalBotMessage({
     client,
@@ -171,7 +162,7 @@ export async function notifyApprovalUpdated(params: {
   actorName?: string;
   locale?: string;
 }) {
-  const client = createDooTaskClientFromRequest(params.request);
+  const client = await createDooTaskClientFromRequest(params.request);
   if (!client) return;
   // 通知申请人
   await sendApprovalBotMessage({

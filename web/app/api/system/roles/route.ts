@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createRole, listRoles } from "@/lib/repositories/roles";
 import type { CreateRolePayload } from "@/lib/types/system";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 function sanitizeMembers(value: unknown): string[] {
@@ -37,8 +37,8 @@ function sanitizePayload(
   };
 }
 
-function ensureAdmin(request: Request) {
-  const user = extractUserFromRequest(request);
+async function ensureAdmin(request: Request) {
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以管理角色。" },
@@ -54,7 +54,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) {
     return forbidden;
   }

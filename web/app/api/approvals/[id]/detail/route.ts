@@ -7,7 +7,7 @@ import {
 import { getAssetById } from "@/lib/repositories/assets";
 import { getAssetOperationById } from "@/lib/repositories/asset-operations";
 import { getConsumableById } from "@/lib/repositories/consumables";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 import { appConfig } from "@/lib/config";
 
@@ -16,7 +16,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   const currentUserId = user?.id ? String(user.id) : "";
   if (!currentUserId) {
     return NextResponse.json(

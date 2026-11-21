@@ -4,9 +4,7 @@ import { MICRO_APP_CONFIG } from "./config";
 const API_ROOT = `${MICRO_APP_CONFIG.baseUrl}/api`;
 const DEFAULT_HEADERS = {
   "Content-Type": "application/json",
-  "x-user-id": MICRO_APP_CONFIG.userId,
-  "x-user-nickname": "Playwright E2E",
-  "x-user-token": MICRO_APP_CONFIG.token,
+  Authorization: `Bearer ${MICRO_APP_CONFIG.token}`,
 };
 
 type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled";

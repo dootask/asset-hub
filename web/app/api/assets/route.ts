@@ -4,7 +4,7 @@ import { getAssetCategoryByCode } from "@/lib/repositories/asset-categories";
 import type { AssetStatus, CreateAssetPayload } from "@/lib/types/asset";
 import { ASSET_STATUSES } from "@/lib/types/asset";
 import { getCompanyByCode } from "@/lib/repositories/companies";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 function sanitizeOptionalDate(value: unknown, fieldLabel: string): string | undefined {
@@ -185,7 +185,7 @@ function sanitizePayload(payload: Partial<CreateAssetPayload>): CreateAssetPaylo
 }
 
 export async function POST(request: Request) {
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以创建资产。" },

@@ -7,7 +7,7 @@ import {
   updateCompany,
 } from "@/lib/repositories/companies";
 import type { CreateCompanyPayload } from "@/lib/types/system";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 function sanitizePayload(payload: unknown): CreateCompanyPayload {
@@ -35,8 +35,8 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-function ensureAdmin(request: Request) {
-  const user = extractUserFromRequest(request);
+async function ensureAdmin(request: Request) {
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以管理公司。" },
@@ -47,7 +47,7 @@ function ensureAdmin(request: Request) {
 }
 
 export async function GET(request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) {
     return forbidden;
   }
@@ -63,7 +63,7 @@ export async function GET(request: Request, { params }: RouteContext) {
 }
 
 export async function PUT(request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) {
     return forbidden;
   }
@@ -113,7 +113,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
 }
 
 export async function DELETE(request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) {
     return forbidden;
   }

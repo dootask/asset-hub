@@ -1,47 +1,36 @@
 "use client";
 
-import { appReady, downloadUrl, UnsupportedError } from "@dootask/tools";
+import { download } from "@dootask/tools";
+import { toast } from "sonner";
+import { hosted } from "@/lib/dootask";
+import { getApiClient } from "@/lib/http/client";
 import { getStoredAuth, getStoredLocale } from "@/lib/utils/auth-storage";
 
 /**
- * Trigger a file download via DooTask's downloadUrl API, falling back to a normal window.open.
+ * 下载插件接口返回的文件：先带应用令牌换一个 60 秒有效的下载链接（服务端 lib/server/download-link），
+ * 在 DooTask 里交给它下载（各端原生下载），直接用浏览器打开时新窗口打开。
  */
-export async function downloadWithDooTask(url: string) {
-  if (!url) return;
-
-  const normalizedUrl = (() => {
-    try {
-      return new URL(url, typeof window !== "undefined" ? window.location.origin : undefined).toString();
-    } catch {
-      return url;
-    }
-  })();
-  const enrichedUrl = (() => {
-    try {
-      const parsed = new URL(normalizedUrl);
-      const stored = getStoredAuth();
-      if (stored?.token && !parsed.searchParams.get("token")) {
-        parsed.searchParams.set("token", stored.token);
-      }
-      if (!parsed.searchParams.get("lang")) {
-        const storedLocale = stored?.locale ?? getStoredLocale() ?? undefined;
-        parsed.searchParams.set("lang", storedLocale === "zh" ? "zh" : "en");
-      }
-      return parsed.toString();
-    } catch {
-      return normalizedUrl;
-    }
-  })();
-
+export async function downloadWithDooTask(href: string) {
+  if (!href) return;
+  const locale = getStoredAuth()?.locale ?? getStoredLocale();
   try {
-    await appReady().catch(() => undefined);
-    await downloadUrl(enrichedUrl);
+    const target = new URL(href, window.location.origin);
+    if (!target.searchParams.get("lang")) {
+      target.searchParams.set("lang", locale === "zh" ? "zh" : "en");
+    }
+    const client = await getApiClient();
+    const { data } = await client.post<{ data: { url: string } }>(
+      "/apps/asset-hub/api/downloads",
+      { path: `${target.pathname}${target.search}` },
+    );
+    const url = new URL(data.data.url, window.location.origin).toString();
+    if (await hosted()) {
+      await download(url);
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
   } catch (error) {
-    if (typeof window !== "undefined") {
-      window.open(enrichedUrl, "_blank", "noopener,noreferrer");
-    }
-    if (!(error instanceof UnsupportedError)) {
-      console.error("downloadUrl failed, opened via window instead:", error);
-    }
+    console.error("Download failed", error);
+    toast.error(locale === "zh" ? "下载失败，请稍后重试" : "Download failed, please try again");
   }
 }

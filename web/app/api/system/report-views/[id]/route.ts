@@ -44,7 +44,7 @@ interface RouteContext {
 }
 
 export async function PUT(request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdminApiAccess(
+  const forbidden = await ensureAdminApiAccess(
     request,
     "只有系统管理员可以更新自定义报表。",
   );
@@ -78,7 +78,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
 }
 
 export async function DELETE(request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdminApiAccess(
+  const forbidden = await ensureAdminApiAccess(
     request,
     "只有系统管理员可以删除自定义报表。",
   );

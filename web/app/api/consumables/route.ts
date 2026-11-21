@@ -6,7 +6,7 @@ import {
   listConsumables,
 } from "@/lib/repositories/consumables";
 import { getCompanyByCode } from "@/lib/repositories/companies";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 type StatusInput = ConsumableStatus | "archived" | undefined;
@@ -177,7 +177,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以创建耗材。" },

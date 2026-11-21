@@ -1,84 +1,61 @@
 import { normalizeLocale } from "@/lib/i18n";
-import { createDooTaskClientFromContext } from "@/lib/integrations/dootask-server-client";
 import { sendSystemBotMessage } from "@/lib/integrations/dootask-notifications-server";
 import {
   listOverdueBorrowRecords,
   markBorrowRecordOverdueNotified,
 } from "@/lib/repositories/borrow-records";
 import { getAssetById } from "@/lib/repositories/assets";
+import { buildAssetCard } from "@/lib/services/message-cards";
+import { getNotifyBotClient } from "@/lib/services/notify-bot";
 
 type NotifyOptions = {
   referenceDate?: string;
+  serverOrigin?: string | null;
 };
 
-function buildOpenMicroAppLine(assetId: string | number, locale: string) {
-  const url = `/apps/asset-hub/{system_lang}/assets/${assetId}?theme={system_theme}`;
-  const appConfig = JSON.stringify({
-    id: "asset-hub",
-    name: "asset-hub-borrow",
-    immersive: true,
-    keep_alive: false,
-    url_type: "iframe",
-    url,
-  });
-  const label =
-    locale === "zh"
-      ? "查看详情：打开资产以归还或续借"
-      : "Details: Open asset to return or extend";
-  return `> <div class="open-micro-app" data-app-config='${appConfig}'>${label}</div>`;
-}
-
+/** 给逾期未还的借用登记人发提醒；用通知机器人的令牌发送（定时任务没有当前用户） */
 export async function sendBorrowOverdueNotifications(options: NotifyOptions = {}) {
   const overdue = listOverdueBorrowRecords(options.referenceDate);
+  const client = getNotifyBotClient(options.serverOrigin);
 
   let sent = 0;
   const skipped: string[] = [];
   const errors: Array<{ id: string; message: string }> = [];
 
   for (const record of overdue) {
-    if (record.overdueNotifiedAt) {
-      skipped.push(record.id);
-      continue;
-    }
-
-    const client = createDooTaskClientFromContext({
-      token: record.borrowerToken ?? undefined,
-      serverOrigin: record.serverOrigin ?? undefined,
-    });
-
-    if (!client) {
+    if (record.overdueNotifiedAt || !record.notifyUserId || !client) {
       skipped.push(record.id);
       continue;
     }
 
     try {
-      const user = Object.assign({
-        lang: "en",
-      }, await client.getUserInfo());
-      if (!user?.userid) {
-        skipped.push(record.id);
-        continue;
-      }
-
-      const lang = normalizeLocale(user.lang);
+      const lang = normalizeLocale(record.notifyLocale ?? undefined);
       const asset = getAssetById(record.assetId);
       const assetNo = asset?.assetNo ?? record.assetId;
+      const borrower = record.borrower ?? record.notifyUserId;
       const lines = [
         lang === "zh" ? "**借用逾期提醒**" : "**Borrow Overdue Reminder**",
         lang === "zh"
           ? `- 资产：${record.assetName} (#${assetNo})`
           : `- Asset: ${record.assetName} (#${assetNo})`,
-        lang === "zh" ? `- 借用人：${record.borrower ?? user.nickname ?? user.userid}` : `- Borrower: ${record.borrower ?? user.nickname ?? user.userid}`,
+        lang === "zh" ? `- 借用人：${borrower}` : `- Borrower: ${borrower}`,
         record.plannedReturnDate
-          ? lang === "zh" ? `- 计划归还：${record.plannedReturnDate}` : `- Planned Return: ${record.plannedReturnDate}`
+          ? lang === "zh"
+            ? `- 计划归还：${record.plannedReturnDate}`
+            : `- Planned Return: ${record.plannedReturnDate}`
           : undefined,
         lang === "zh" ? `- 当前状态：未归还` : `- Current Status: Not Returned`,
-        buildOpenMicroAppLine(record.assetId, lang),
+        buildAssetCard(
+          record.assetId,
+          lang === "zh"
+            ? "查看详情：打开资产以归还或续借"
+            : "Details: Open asset to return or extend",
+        ),
       ].filter(Boolean);
 
       await sendSystemBotMessage({
         client,
-        userId: user.userid,
+        userId: record.notifyUserId,
         text: lines.join("\n"),
       });
 

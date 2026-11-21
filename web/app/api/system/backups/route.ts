@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import { createBackup, listBackups } from "@/lib/repositories/backups";
 import type { CreateBackupPayload } from "@/lib/types/backup";
 import { isAdminUser } from "@/lib/utils/permissions";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 
-function ensureAdmin(request: Request) {
-  const user = extractUserFromRequest(request);
+async function ensureAdmin(request: Request) {
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以管理数据库备份。" },
@@ -24,17 +24,17 @@ function sanitizePayload(payload: Partial<CreateBackupPayload>): CreateBackupPay
 }
 
 export async function GET(request: Request) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) return forbidden;
   const backups = listBackups();
   return NextResponse.json({ data: backups });
 }
 
 export async function POST(request: Request) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) return forbidden;
 
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   try {
     const payload = sanitizePayload(await request.json());
     const backup = createBackup({ note: payload.note, createdBy: user?.id });

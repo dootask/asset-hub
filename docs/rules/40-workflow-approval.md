@@ -233,12 +233,12 @@
 
 ### 6.1 集成方式总览
 
-- 客户端侧通过 `@dootask/tools` 获取宿主上下文：`appReady`、`isMicroApp`、`selectUsers`、`fetchUserBasic`、`getThemeName` 等。
+- 客户端侧通过 `@dootask/tools`（2.x）获取宿主上下文：`isHosted`、`selectUsers`、`fetchUsers`、`getTheme` 等。
 - 服务器端通过 `web/lib/integrations/dootask-notifications.ts` 封装的网关向宿主推送审批通知；若未配置宿主 API，则降级为日志输出。
 
 设计约定：
 
-- 审批表单必须根据 `isMicroApp` 结果决定交互：在宿主里打开 `selectUsers` 组件，独立模式则展示只读默认审批人或允许手输。
+- 审批表单必须根据 `isHosted` 结果决定交互：在宿主里打开 `selectUsers` 组件，独立模式则展示只读默认审批人或允许手输。
 - `/api/approvals` 创建/更新时只调用 `notifyApprovalCreated` / `notifyApprovalUpdated` 之类的统一函数，避免在 Route Handler 内直接依赖具体宿主实现，便于在本地/独立部署时降级。
 
 ### 6.2 执行时机
@@ -246,7 +246,7 @@
 - 创建审批请求时：
   - 若运行在 DooTask 宿主中（可通过配置或环境变量判断），调用 `createApprovalTodo`：
     - 标题包含审批类型与资产/申请名称；
-    - 链接指向 Asset Hub 审批详情页，带上必要的 `theme/lang/user_id/user_token` 等参数。
+    - 链接指向 Asset Hub 审批详情页，卡片为 `.open-micro-app`（`data-app-id="asset-hub"`、`data-app-key="home"`、`data-app-query='{"approval":"<id>"}'`），由 `proxy.ts` 转到详情页。
     - 返回的外部待办 ID 写入 `asset_approval_requests.external_todo_id`。
 - 审批状态变更时（approve/reject/cancel）：
   - 若存在 `external_todo_id`，调用 `completeApprovalTodo`：

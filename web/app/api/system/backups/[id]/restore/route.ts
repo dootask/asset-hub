@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { restoreBackup } from "@/lib/repositories/backups";
 import { isAdminUser } from "@/lib/utils/permissions";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 
-function ensureAdmin(request: NextRequest) {
-  const user = extractUserFromRequest(request);
+async function ensureAdmin(request: NextRequest) {
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以还原数据库。" },
@@ -18,7 +18,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const user = ensureAdmin(request);
+  const user = await ensureAdmin(request);
   if (user instanceof NextResponse) {
     return user;
   }

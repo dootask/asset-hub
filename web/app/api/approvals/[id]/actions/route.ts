@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { ApprovalActionPayload, ApprovalRequest } from "@/lib/types/approval";
 import { applyApprovalAction, getApprovalRequestById } from "@/lib/repositories/approvals";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 import { notifyApprovalUpdated } from "@/lib/services/approval-notifications";
 
@@ -62,15 +62,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     const rawBody = await request.json();
     const payload = sanitizeActionPayload(rawBody);
 
-    const currentUser =
-      extractUserFromRequest(request) ??
-      (isRecord(rawBody.actor) && typeof rawBody.actor.id === "string"
-        ? {
-            id: rawBody.actor.id,
-            nickname:
-              typeof rawBody.actor.name === "string" ? rawBody.actor.name : undefined,
-          }
-        : null);
+    const currentUser = await resolveRequestUser(request);
 
     if (!currentUser?.id) {
       return NextResponse.json(

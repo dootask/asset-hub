@@ -94,10 +94,12 @@ lib/types/         - TypeScript 类型定义
 
 ### DooTask 集成
 
-- `components/providers/DooTaskBridge.tsx` - 初始化 `@dootask/tools`
-- 用户上下文通过 URL 参数注入：`theme`、`lang`、`user_id`、`user_token`
-- 审批通知通过 `requestAPI("dialog/msg/sendbot")` 发送 Bot 消息
-- 非 DooTask 宿主环境下自动降级
+- `@dootask/tools` 2.x：`components/providers/DooTaskBridge.tsx` 同步当前用户（仅供界面展示）与主题；`lib/dootask.ts` 的 `hosted()` 判断是否在 DooTask 里
+- 身份：前端请求带 `Authorization: Bearer <应用令牌>`（`lib/http/client.ts`），后端 `resolveRequestUser()`（`lib/utils/request-user.ts`）向 DooTask 验证得到用户，不信任客户端自报的用户 ID；非生产环境没带令牌时回退到第一个管理员
+- 主程序接口白名单在 `dootask-plugin/version/config.yml` 的 `permissions`，用到新接口要登记
+- 下载：`downloadWithDooTask()` 先换 60 秒有效的下载链接（`lib/server/download-link.ts`），再交给 DooTask 下载
+- 通知：审批用当前用户令牌调用 `dialog/msg/sendbot`；逾期提醒由定时任务（带 `x-cron-secret`）触发，用「资产管理」通知机器人的令牌发送（`lib/services/notify-bot.ts`）
+- 消息卡片：`lib/services/message-cards.ts`，打开首页入口并带 `?asset=` / `?approval=`，由 `proxy.ts` 转到详情页
 
 ## 关键约束
 

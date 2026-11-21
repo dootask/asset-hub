@@ -11,10 +11,7 @@ import {
   listApprovalRequests,
   setApprovalExternalTodo,
 } from "@/lib/repositories/approvals";
-import {
-  extractUserFromRequest,
-  type RequestUser,
-} from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { getActionConfig } from "@/lib/repositories/action-configs";
 import { approvalTypeToActionConfigId } from "@/lib/utils/action-config";
 import { createExternalApprovalTodo } from "@/lib/integrations/dootask-todos";
@@ -56,7 +53,7 @@ function parseListParam<T extends string>(
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   const currentUserId = user?.id ? String(user.id) : undefined;
   if (!currentUserId) {
     return NextResponse.json(
@@ -270,19 +267,14 @@ export async function POST(request: Request) {
   try {
     const rawBody = await request.json();
     const payload = sanitizeCreatePayload(rawBody);
-    const fallbackRequestUser: RequestUser = {
-      id: payload.applicant.id,
-      nickname: payload.applicant.name,
-    };
-    const requestUser =
-      extractUserFromRequest(request) ?? fallbackRequestUser;
+    const requestUser = await resolveRequestUser(request);
 
     if (!requestUser?.id) {
       return NextResponse.json(
         {
           error: "USER_CONTEXT_REQUIRED",
           message:
-            "缺少用户身份信息，请通过 DooTask 菜单或附带 user_id 参数访问。",
+            "缺少用户身份信息，请在 DooTask 中打开资产管理。",
         },
         { status: 401 },
       );

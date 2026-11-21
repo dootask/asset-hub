@@ -5,7 +5,7 @@ import {
   ApproverType,
 } from "@/lib/types/action-config";
 import { getActionConfig, upsertActionConfig } from "@/lib/repositories/action-configs";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 const ACTION_CONFIG_IDS: ActionConfigId[] = [
@@ -65,8 +65,8 @@ function sanitizePayload(payload: unknown): ActionConfigInput {
   };
 }
 
-function ensureAdmin(request: Request) {
-  const user = extractUserFromRequest(request);
+async function ensureAdmin(request: Request) {
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以管理审批配置。" },
@@ -80,7 +80,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) {
     return forbidden;
   }
@@ -99,7 +99,7 @@ export async function PUT(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const forbidden = ensureAdmin(request);
+  const forbidden = await ensureAdmin(request);
   if (forbidden) {
     return forbidden;
   }

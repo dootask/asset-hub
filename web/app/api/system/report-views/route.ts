@@ -39,7 +39,7 @@ function sanitizePayload(payload: unknown): CreateReportViewPayload {
 }
 
 export async function GET(request: Request) {
-  const forbidden = ensureAdminApiAccess(
+  const forbidden = await ensureAdminApiAccess(
     request,
     "只有系统管理员可以查看自定义报表。",
   );
@@ -51,7 +51,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const forbidden = ensureAdminApiAccess(
+  const forbidden = await ensureAdminApiAccess(
     request,
     "只有系统管理员可以创建或编辑自定义报表。",
   );

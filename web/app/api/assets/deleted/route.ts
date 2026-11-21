@@ -18,7 +18,7 @@ function parseStatuses(searchParams: URLSearchParams): AssetStatus[] | undefined
 }
 
 export async function GET(request: Request) {
-  const forbidden = ensureAdminApiAccess(
+  const forbidden = await ensureAdminApiAccess(
     request,
     "只有系统管理员可以查看已删除资产。",
   );

@@ -46,14 +46,14 @@ function sanitizePayload(payload: unknown): CreateInventoryTaskPayload {
 }
 
 export async function GET(request: Request) {
-  const forbidden = ensureAdminApiAccess(request, "只有系统管理员可以查看盘点任务。");
+  const forbidden = await ensureAdminApiAccess(request, "只有系统管理员可以查看盘点任务。");
   if (forbidden) return forbidden;
   const tasks = listInventoryTasks();
   return NextResponse.json({ data: tasks });
 }
 
 export async function POST(request: Request) {
-  const forbidden = ensureAdminApiAccess(request, "只有系统管理员可以创建盘点任务。");
+  const forbidden = await ensureAdminApiAccess(request, "只有系统管理员可以创建盘点任务。");
   if (forbidden) return forbidden;
 
   try {

@@ -6,13 +6,9 @@ import {
 } from "@/lib/types/approval";
 import { listApprovalRequests } from "@/lib/repositories/approvals";
 import { extractOperationTemplateMetadata } from "@/lib/utils/operation-template";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 import { buildWorkbookBufferFromRecords } from "@/lib/utils/xlsx";
-import {
-  createDooTaskClientFromContext,
-  resolveServerFromRequest,
-} from "@/lib/integrations/dootask-server-client";
 import type {
   OperationTemplateFieldValue,
   OperationTemplateFieldWidget,
@@ -35,26 +31,8 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const lang = (searchParams.get("lang") ?? "en").toLowerCase();
   const isChinese = lang === "zh";
-  const user = extractUserFromRequest(request);
-  let currentUserId = user?.id ? String(user.id) : undefined;
-  let userToken = user?.token ?? undefined;
-  if (!userToken) {
-    userToken = searchParams.get("token") ?? undefined;
-  }
-  if (!currentUserId && userToken) {
-    const client = createDooTaskClientFromContext({
-      token: userToken,
-      serverOrigin: resolveServerFromRequest(request),
-    });
-    if (client) {
-      try {
-        const info = await client.getUserInfo();
-        currentUserId = info?.userid ? String(info.userid) : undefined;
-      } catch (error) {
-        console.warn("Failed to resolve user info from token for approvals export:", error);
-      }
-    }
-  }
+  const user = await resolveRequestUser(request);
+  const currentUserId = user?.id;
   if (!currentUserId) {
     return NextResponse.json(
       { error: "UNAUTHORIZED", message: "缺少用户信息，请重新登录后再试。" },

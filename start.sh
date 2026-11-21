@@ -5,20 +5,17 @@ CRON_SCHEDULE="${ASSET_HUB_CRON_SCHEDULE:-0 * * * *}"
 CRON_DISABLED="${ASSET_HUB_CRON_DISABLE:-0}"
 CRON_TARGET_URL="${ASSET_HUB_CRON_OVERDUE_URL:-http://127.0.0.1:3000/apps/asset-hub/api/assets/borrows/overdue}"
 
-# Derive cron user from ASSET_HUB_ADMIN_USER_IDS (first ID)
-CRON_USER_ID=""
-if [[ -n "${ASSET_HUB_ADMIN_USER_IDS:-}" ]]; then
-  IFS=',' read -r first_admin _ <<<"${ASSET_HUB_ADMIN_USER_IDS}"
-  CRON_USER_ID="$(echo "${first_admin}" | xargs)" # trim whitespace around the first ID
-fi
+# 定时任务调用逾期提醒接口用的密钥：未配置时启动时随机生成。
+# cron 任务不继承容器环境变量，所以写进只有 root 可读的文件，定时任务从文件读取。
+CRON_SECRET_FILE="/run/asset-hub-cron-secret"
 
 run_overdue() {
-  if [[ -z "${CRON_USER_ID}" ]]; then
-    echo "[asset-hub] overdue cron skipped: ASSET_HUB_ADMIN_USER_IDS not set"
+  if [[ ! -r "${CRON_SECRET_FILE}" ]]; then
+    echo "[asset-hub] overdue cron skipped: ${CRON_SECRET_FILE} not found"
     exit 0
   fi
   curl -sS -X POST \
-    -H "x-user-id: ${CRON_USER_ID}" \
+    -H "x-cron-secret: $(cat "${CRON_SECRET_FILE}")" \
     -H "Content-Length: 0" \
     "${CRON_TARGET_URL}" \
     || echo "[asset-hub] overdue cron request failed"
@@ -35,10 +32,8 @@ setup_cron() {
     return
   fi
 
-  if [[ -z "${CRON_USER_ID}" ]]; then
-    echo "[asset-hub] skip cron: ASSET_HUB_ADMIN_USER_IDS is not set"
-    return
-  fi
+  export ASSET_HUB_CRON_SECRET="${ASSET_HUB_CRON_SECRET:-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
+  (umask 077 && printf '%s' "${ASSET_HUB_CRON_SECRET}" > "${CRON_SECRET_FILE}")
 
   local cron_file="/etc/cron.d/asset-hub"
   echo "${CRON_SCHEDULE} root /start.sh overdue >> /var/log/cron.log 2>&1" > "${cron_file}"

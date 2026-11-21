@@ -11,7 +11,7 @@ import {
   type CreateConsumableOperationPayload,
 } from "@/lib/types/consumable-operation";
 import { getConsumableActionConfig } from "@/lib/config/consumable-action-configs";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 const VALID_TYPES = CONSUMABLE_OPERATION_TYPES.map((item) => item.value);
@@ -143,7 +143,7 @@ export async function GET(_: Request, { params }: RouteContext) {
 }
 
 export async function POST(request: Request, { params }: RouteContext) {
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   const isAdmin = isAdminUser(user?.id);
 
   const { id } = await params;

@@ -1,5 +1,4 @@
 import { DooTaskClient } from "@dootask/tools";
-import { extractUserFromRequest, type RequestUser } from "@/lib/utils/request-user";
 
 type ClientContext = {
   token?: string | null;
@@ -9,14 +8,6 @@ type ClientContext = {
 export function resolveServerFromRequest(request: Request) {
   if (process.env.NODE_ENV === "production") {
     return "http://nginx";
-  }
-  const baseFromHeader = request.headers.get("x-base-url");
-  if (baseFromHeader) {
-    try {
-      return new URL(baseFromHeader).origin;
-    } catch {
-      return baseFromHeader;
-    }
   }
   const origin = request.headers.get("origin");
   if (origin) {
@@ -45,14 +36,5 @@ export function createDooTaskClientFromContext(context: ClientContext) {
     token,
     server,
     timeoutMs: 10_000,
-  });
-}
-
-export function createDooTaskClientFromRequest(request: Request) {
-  const user: RequestUser | null = extractUserFromRequest(request);
-  const serverOrigin = resolveServerFromRequest(request);
-  return createDooTaskClientFromContext({
-    token: user?.token,
-    serverOrigin,
   });
 }

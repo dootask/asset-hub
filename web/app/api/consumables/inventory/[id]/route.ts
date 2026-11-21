@@ -94,7 +94,7 @@ function sanitizeUpdatePayload(body: unknown): UpdateConsumableInventoryTaskPayl
 }
 
 export async function GET(_: Request, { params }: RouteContext) {
-  const forbidden = ensureAdminApiAccess(_, "只有系统管理员可以查看盘点任务详情。");
+  const forbidden = await ensureAdminApiAccess(_, "只有系统管理员可以查看盘点任务详情。");
   if (forbidden) return forbidden;
 
   const { id } = await params;
@@ -109,7 +109,7 @@ export async function GET(_: Request, { params }: RouteContext) {
 }
 
 export async function PUT(request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdminApiAccess(request, "只有系统管理员可以更新盘点任务。");
+  const forbidden = await ensureAdminApiAccess(request, "只有系统管理员可以更新盘点任务。");
   if (forbidden) return forbidden;
 
   const { id } = await params;

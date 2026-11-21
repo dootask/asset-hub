@@ -213,8 +213,8 @@ export const CREATE_TABLES = {
       asset_id TEXT NOT NULL,
       borrow_operation_id TEXT NOT NULL UNIQUE,
       borrower TEXT,
-      borrower_token TEXT,
-      server_origin TEXT,
+      notify_user_id TEXT,
+      notify_locale TEXT,
       planned_return_date TEXT,
       status TEXT NOT NULL DEFAULT ('active'),
       return_operation_id TEXT,
@@ -937,6 +937,9 @@ export const seedOperationTemplates = [
 export const DEFAULT_SYSTEM_SETTINGS = {
   consumableAlertsEnabled: "true",
   consumableAlertsPushEnabled: "true",
+  /** 通知机器人（定时提醒没有当前用户令牌，用它的令牌调用 DooTask），见 lib/services/notify-bot */
+  notifyBotUserId: "",
+  notifyBotToken: "",
 };
 
 export const seedConsumableCategories = [

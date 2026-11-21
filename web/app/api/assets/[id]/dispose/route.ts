@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAssetById, updateAsset } from "@/lib/repositories/assets";
 import { createAssetOperation } from "@/lib/repositories/asset-operations";
 import { getActionConfig } from "@/lib/repositories/action-configs";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 export async function POST(
@@ -10,7 +10,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const checkUser = extractUserFromRequest(request);
+  const checkUser = (await resolveRequestUser(request));
   if (!isAdminUser(checkUser?.id)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以执行资产报废。" },
@@ -42,7 +42,7 @@ export async function POST(
       reason?: string;
       actor?: { id?: string; name?: string };
     };
-    const requestUser = extractUserFromRequest(request);
+    const requestUser = (await resolveRequestUser(request));
     const actorId = requestUser?.id ?? payload.actor?.id;
     const actorName = requestUser?.nickname ?? payload.actor?.name;
 

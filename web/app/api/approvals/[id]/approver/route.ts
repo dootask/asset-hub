@@ -8,7 +8,7 @@ import { resolveApproverFromConfig } from "@/lib/services/approval-approver";
 import { notifyApprovalReassigned } from "@/lib/services/approval-notifications";
 import { reassignExternalApprovalTodo } from "@/lib/integrations/dootask-todos";
 import { approvalTypeToActionConfigId } from "@/lib/utils/action-config";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { canApproveUser, isAdminUser } from "@/lib/utils/permissions";
 
 type RouteContext = {
@@ -23,7 +23,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function sanitizePayload(payload: unknown): {
   approver: { id: string; name?: string };
-  actor?: { id: string; name?: string };
   comment?: string;
 } {
   if (!isRecord(payload)) {
@@ -39,7 +38,6 @@ function sanitizePayload(payload: unknown): {
   const comment =
     typeof rawComment === "string" && rawComment.trim() ? rawComment.trim() : undefined;
 
-  const actor = payload.actor;
   return {
     approver: {
       id: approver.id.trim(),
@@ -47,16 +45,6 @@ function sanitizePayload(payload: unknown): {
         ? approver.name.trim()
         : undefined,
     },
-    actor:
-      isRecord(actor) && typeof actor.id === "string" && actor.id.trim()
-        ? {
-            id: actor.id.trim(),
-            name:
-              typeof actor.name === "string" && actor.name.trim()
-                ? actor.name.trim()
-                : undefined,
-          }
-        : undefined,
     comment,
   };
 }
@@ -66,11 +54,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const rawBody = await request.json();
     const payload = sanitizePayload(rawBody);
 
-    const currentUser =
-      extractUserFromRequest(request) ??
-      (payload.actor
-        ? { id: payload.actor.id, nickname: payload.actor.name }
-        : null);
+    const currentUser = await resolveRequestUser(request);
 
     if (!currentUser?.id) {
       return NextResponse.json(

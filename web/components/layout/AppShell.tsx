@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
-import { getSafeArea, isMicroApp } from "@dootask/tools";
+import { getSafeArea, onSafeAreaChange } from "@dootask/tools";
+import { hosted } from "@/lib/dootask";
 import DooTaskBridge from "@/components/providers/DooTaskBridge";
 import { Spinner } from "@/components/ui/spinner";
 import { usePermissions } from "@/components/providers/PermissionProvider";
@@ -65,22 +66,14 @@ export default function AppShell({
   useEffect(() => {
     if (typeof window === "undefined" || !isMicroEnv) return;
     let cancelled = false;
-    const loadSafeArea = async () => {
-      try {
-        const area = await getSafeArea();
-        if (!cancelled && area) {
-          setSafeArea({
-            top: area.top ?? 0,
-            bottom: area.bottom ?? 0,
-          });
-        }
-      } catch {
-        // ignore unsupported environments
-      }
+    const apply = (area: { top: number; bottom: number }) => {
+      if (!cancelled) setSafeArea({ top: area.top, bottom: area.bottom });
     };
-    loadSafeArea();
+    getSafeArea().then(apply).catch(() => undefined);
+    const off = onSafeAreaChange(apply);
     return () => {
       cancelled = true;
+      off();
     };
   }, [isMicroEnv]);
 
@@ -99,7 +92,7 @@ export default function AppShell({
     let cancelled = false;
     async function checkMicroEnv() {
       try {
-        const micro = await isMicroApp();
+        const micro = await hosted();
         if (!cancelled) {
           setIsMicroEnv(micro);
         }

@@ -58,13 +58,13 @@ function ensureSchemaUpgrades() {
   );
   ensureColumn(
     "asset_borrow_records",
-    "borrower_token",
-    "borrower_token TEXT",
+    "notify_user_id",
+    "notify_user_id TEXT",
   );
   ensureColumn(
     "asset_borrow_records",
-    "server_origin",
-    "server_origin TEXT",
+    "notify_locale",
+    "notify_locale TEXT",
   );
   ensureColumn(
     "consumables",

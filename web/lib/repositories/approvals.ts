@@ -740,7 +740,9 @@ function ensureOperationRecordForApproval(
   });
 
   if (operation.type === "borrow") {
-    handleBorrowOperationCreated(approval.assetId, operation);
+    handleBorrowOperationCreated(approval.assetId, operation, {
+      notifyUserId: approval.applicantId,
+    });
   } else if (operation.type === "return") {
     handleReturnOperationCreated(approval.assetId, operation);
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { fetchUserBasic } from "@dootask/tools";
+import { fetchUsers } from "@dootask/tools";
 
 export type DootaskUserBasic = {
   userid?: string | number;
@@ -50,7 +50,7 @@ export async function fetchUserBasicBatched(
   for (let i = 0; i < numericIds.length; i += batchSize) {
     const batch = numericIds.slice(i, i + batchSize);
     try {
-      const result = await fetchUserBasic(batch);
+      const result = await fetchUsers(batch);
       if (Array.isArray(result)) {
         users.push(...(result as DootaskUserBasic[]));
       }

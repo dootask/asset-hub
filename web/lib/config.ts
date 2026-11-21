@@ -61,6 +61,10 @@ export const appConfig = {
     maxUsers: parseNumberEnv(process.env.ASSET_HUB_LICENSE_MAX_USERS),
     expiresAt: process.env.ASSET_HUB_LICENSE_EXPIRES_AT ?? null,
   },
+  cron: {
+    /** 定时任务调用逾期提醒接口时带的密钥（start.sh 未配置时启动时随机生成） */
+    secret: process.env.ASSET_HUB_CRON_SECRET ?? null,
+  },
   dootaskTodo: {
     baseUrl: process.env.DOOTASK_TODO_BASE_URL ?? null,
     token: process.env.DOOTASK_TODO_TOKEN ?? null,

@@ -9,7 +9,8 @@ import {
   useState,
   useTransition,
 } from "react";
-import { appReady, fetchUserBasic, isMicroApp, selectUsers } from "@dootask/tools";
+import { fetchUsers, selectUsers } from "@dootask/tools";
+import { hosted } from "@/lib/dootask";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -108,12 +109,11 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
     let active = true;
     async function detectSelector() {
       try {
-        const micro = await isMicroApp();
+        const micro = await hosted();
         if (!micro) {
           if (active) setSelectorReady(false);
           return;
         }
-        await appReady();
         if (active) setSelectorReady(true);
       } catch {
         if (active) setSelectorReady(false);
@@ -164,7 +164,7 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
       if (!Number.isFinite(numeric)) {
         return { id, name: "" };
       }
-      const list = await fetchUserBasic([numeric]);
+      const list = await fetchUsers([numeric]);
       const info = Array.isArray(list) ? list[0] : undefined;
       return { id, name: info?.nickname ?? info?.name ?? "" };
     } catch {
@@ -296,10 +296,8 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
     setSelectingMembers(true);
     try {
       const result = (await selectUsers({
-        multipleMax: 20,
-        showDialog: false,
-        showSelectAll: false,
-        value: formState.members
+        max: 20,
+        selected: formState.members
           .map((id) => Number(id))
           .filter((id) => Number.isFinite(id)),
       }).catch(() => null)) as SelectUsersReturn;

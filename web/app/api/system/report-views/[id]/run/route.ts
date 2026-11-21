@@ -8,7 +8,7 @@ interface RouteContext {
 }
 
 export async function GET(request: Request, { params }: RouteContext) {
-  const forbidden = ensureAdminApiAccess(
+  const forbidden = await ensureAdminApiAccess(
     request,
     "只有系统管理员可以运行自定义报表。",
   );

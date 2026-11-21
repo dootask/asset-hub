@@ -38,7 +38,7 @@ pnpm dev       # http://localhost:3000/apps/asset-hub
 ## DooTask 插件
 
 - `dootask-plugin/config.yml`：插件元数据。
-- `dootask-plugin/version/config.yml`：菜单入口，iframe 链接已经附带 `theme/lang/user_id/user_token` 占位符。
+- `dootask-plugin/version/config.yml`：菜单入口与主程序接口白名单（`permissions`）；身份由 DooTask 应用令牌（`Authorization: Bearer`）校验。
 - `dootask-plugin/README.md`：在 DooTask 侧接入的操作说明。
 
 

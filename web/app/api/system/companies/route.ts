@@ -4,7 +4,7 @@ import {
   listCompanies,
 } from "@/lib/repositories/companies";
 import type { CreateCompanyPayload } from "@/lib/types/system";
-import { extractUserFromRequest } from "@/lib/utils/request-user";
+import { resolveRequestUser } from "@/lib/utils/request-user";
 import { isAdminUser } from "@/lib/utils/permissions";
 
 function sanitizePayload(payload: unknown): CreateCompanyPayload {
@@ -37,7 +37,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const user = extractUserFromRequest(request);
+  const user = (await resolveRequestUser(request));
   if (!isAdminUser(user?.id)) {
     return NextResponse.json(
       {

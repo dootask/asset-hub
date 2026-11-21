@@ -1,9 +1,16 @@
 
 require_version:
-  version: "> 1.4.81"
+  version: ">= 1.11.0"
   reason:
-    en: "Requires new API features"
-    zh: "需要新的API功能"
+    en: "Requires the new app window and app token support"
+    zh: "需要主程序的新版应用窗口和应用令牌"
+permissions:
+  - dialog/msg/sendbot # 审批、逾期提醒的机器人通知
+  - users/bot/list # 以下用于创建通知机器人并取其令牌（定时提醒用）
+  - users/bot/edit
+  - dialog/open/user
+  - dialog/msg/sendtext
+  - dialog/msg/list
 fields:
   - name: ASSET_HUB_ADMIN_USER_IDS
     label:
@@ -40,16 +47,10 @@ fields:
         value: "true"
     default: "false"
 menu_items:
-  - location: application
+  - key: home
+    location: application
     label:
       en: Assets
       zh: 资产管理
     url: "apps/asset-hub/{system_lang}?theme={system_theme}"
-    type: iframe
-    immersive: true
-    capsule:
-      visible:
-        popout: false
-        default: true
-      top: 32
-      right: 34
+    chrome: immersive

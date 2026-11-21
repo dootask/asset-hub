@@ -11,8 +11,8 @@ type BorrowRecordRow = {
   asset_id: string;
   borrow_operation_id: string;
   borrower: string | null;
-  borrower_token: string | null;
-  server_origin: string | null;
+  notify_user_id: string | null;
+  notify_locale: string | null;
   planned_return_date: string | null;
   status: BorrowRecordStatus;
   return_operation_id: string | null;
@@ -29,8 +29,8 @@ function mapRow(row: BorrowRecordRow): BorrowRecord {
     assetId: row.asset_id,
     borrowOperationId: row.borrow_operation_id,
     borrower: row.borrower,
-    borrowerToken: row.borrower_token,
-    serverOrigin: row.server_origin,
+    notifyUserId: row.notify_user_id,
+    notifyLocale: row.notify_locale,
     plannedReturnDate: row.planned_return_date,
     status: row.status,
     returnOperationId: row.return_operation_id,
@@ -54,8 +54,8 @@ export function upsertBorrowRecord(payload: {
   assetId: string;
   borrowOperationId: string;
   borrower?: string | null;
-  borrowerToken?: string | null;
-  serverOrigin?: string | null;
+  notifyUserId?: string | null;
+  notifyLocale?: string | null;
   plannedReturnDate?: string | null;
 }) {
   const db = getDb();
@@ -70,15 +70,15 @@ export function upsertBorrowRecord(payload: {
       `UPDATE asset_borrow_records
        SET borrower = COALESCE(@borrower, borrower),
            planned_return_date = COALESCE(@plannedReturnDate, planned_return_date),
-           borrower_token = COALESCE(@borrowerToken, borrower_token),
-           server_origin = COALESCE(@serverOrigin, server_origin),
+           notify_user_id = COALESCE(@notifyUserId, notify_user_id),
+           notify_locale = COALESCE(@notifyLocale, notify_locale),
            updated_at = datetime('now')
        WHERE id = @id`,
     ).run({
       id: existing.id,
       borrower: payload.borrower ?? null,
-      borrowerToken: payload.borrowerToken ?? null,
-      serverOrigin: payload.serverOrigin ?? null,
+      notifyUserId: payload.notifyUserId ?? null,
+      notifyLocale: payload.notifyLocale ?? null,
       plannedReturnDate: payload.plannedReturnDate ?? null,
     });
     return getBorrowRecordById(existing.id);
@@ -91,8 +91,8 @@ export function upsertBorrowRecord(payload: {
         asset_id,
         borrow_operation_id,
         borrower,
-        borrower_token,
-        server_origin,
+        notify_user_id,
+        notify_locale,
         planned_return_date,
         status,
         created_at,
@@ -102,8 +102,8 @@ export function upsertBorrowRecord(payload: {
         @assetId,
         @borrowOperationId,
         @borrower,
-        @borrowerToken,
-        @serverOrigin,
+        @notifyUserId,
+        @notifyLocale,
         @plannedReturnDate,
         'active',
         datetime('now'),
@@ -114,8 +114,8 @@ export function upsertBorrowRecord(payload: {
     assetId: payload.assetId,
     borrowOperationId: payload.borrowOperationId,
     borrower: payload.borrower ?? null,
-    borrowerToken: payload.borrowerToken ?? null,
-    serverOrigin: payload.serverOrigin ?? null,
+    notifyUserId: payload.notifyUserId ?? null,
+    notifyLocale: payload.notifyLocale ?? null,
     plannedReturnDate: payload.plannedReturnDate ?? null,
   });
 
@@ -192,7 +192,5 @@ export function listOverdueBorrowRecords(referenceDate?: string) {
     ...mapRow(row),
     assetName: row.asset_name,
     assetOwner: row.asset_owner,
-    borrowerToken: row.borrower_token,
-    serverOrigin: row.server_origin,
   })) as OverdueBorrowRecord[];
 }

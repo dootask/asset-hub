@@ -24,7 +24,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
-import { appReady, fetchUserBasic, isMicroApp, selectUsers } from "@dootask/tools";
+import { fetchUsers, selectUsers } from "@dootask/tools";
+import { hosted } from "@/lib/dootask";
 import { fetchUserNameMap } from "@/lib/utils/dootask-users";
 
 interface Props {
@@ -183,12 +184,11 @@ export default function ActionConfigTable({ initialConfigs, locale }: Props) {
     let active = true;
     async function detectSelector() {
       try {
-        const micro = await isMicroApp();
+        const micro = await hosted();
         if (!micro) {
           if (active) setSelectorReady(false);
           return;
         }
-        await appReady();
         if (active) setSelectorReady(true);
       } catch {
         if (active) setSelectorReady(false);
@@ -304,7 +304,7 @@ export default function ActionConfigTable({ initialConfigs, locale }: Props) {
     }
     try {
       const numeric = Number(id);
-      const list = await fetchUserBasic([numeric]);
+      const list = await fetchUsers([numeric]);
       const info = Array.isArray(list) ? list[0] : undefined;
       return { id, name: info?.nickname ?? info?.name ?? "" };
     } catch {
@@ -325,10 +325,8 @@ export default function ActionConfigTable({ initialConfigs, locale }: Props) {
     setSelectingId(config.id);
     try {
       const result = (await selectUsers({
-        multipleMax: 5,
-        showSelectAll: false,
-        showDialog: false,
-        value: config.defaultApproverRefs
+        max: 5,
+        selected: config.defaultApproverRefs
           .map((id) => Number(id))
           .filter((id) => Number.isFinite(id)),
       }).catch(() => null)) as SelectUsersReturn;

@@ -21,7 +21,8 @@ import type { ActionConfig } from "@/lib/types/action-config";
 import type { ApprovalType } from "@/lib/types/approval";
 import type { Role } from "@/lib/types/system";
 import { approvalTypeToActionConfigId } from "@/lib/utils/action-config";
-import { appReady, fetchUserBasic, isMicroApp, selectUsers } from "@dootask/tools";
+import { fetchUsers, selectUsers } from "@dootask/tools";
+import { hosted } from "@/lib/dootask";
 import { fetchUserBasicBatched } from "@/lib/utils/dootask-users";
 
 const EMPTY_STRING_ARRAY: string[] = [];
@@ -112,9 +113,8 @@ export default function ApprovalReassignForm(props: Props) {
   useEffect(() => {
     async function initEnv() {
       try {
-        const micro = await isMicroApp();
+        const micro = await hosted();
         if (micro) {
-          await appReady();
           setCanUseSelector(true);
         }
       } catch {}
@@ -341,7 +341,7 @@ export default function ApprovalReassignForm(props: Props) {
     if (typeof entry === "string" || typeof entry === "number") {
       const id = Number(entry);
       try {
-        const list = await fetchUserBasic([id]);
+        const list = await fetchUsers([id]);
         const info = Array.isArray(list) ? list[0] : undefined;
         return {
           id,
@@ -362,7 +362,7 @@ export default function ApprovalReassignForm(props: Props) {
     }
 
     try {
-      const list = await fetchUserBasic([Number(id)]);
+      const list = await fetchUsers([Number(id)]);
       const info = Array.isArray(list) ? list[0] : undefined;
       return {
         id,
@@ -388,9 +388,7 @@ export default function ApprovalReassignForm(props: Props) {
     setSelectingApprover(true);
     try {
       const result = (await selectUsers({
-        multipleMax: 1,
-        showSelectAll: false,
-        showDialog: false,
+        max: 1,
       }).catch(() => null)) as SelectUsersReturn | null;
       const entry = normalizeSelectedUser(result);
       const pick = await resolveSelectedApprover(entry);

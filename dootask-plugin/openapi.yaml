@@ -7,7 +7,7 @@ info:
 
     所有路径均以容器内真实路径 `/apps/asset-hub/api/` 开头（Next.js basePath = /apps/asset-hub）。
 
-    鉴权由宿主自动注入请求头（x-user-id / x-user-token 等），后端自行鉴权，调用方无需手动声明这些 header。
+    鉴权由宿主自动注入 `Authorization: Bearer <应用令牌>`，后端向 DooTask 验证令牌得到当前用户，调用方无需手动声明这个 header。
 
     覆盖范围：资产、耗材、审批、报表、系统配置（公司/角色/告警/报表视图/版本）、数据库备份、文件上传等。
 tags:
