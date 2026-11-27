@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { segmentClass, segmentListClass } from "@/components/ui/controls";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -397,7 +398,7 @@ export default function OperationTemplateList({
   return (
     <div className="space-y-6">
       {items.length === 0 && (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {isChinese
             ? "尚未配置任何操作模板。"
             : "No operation templates configured yet."}
@@ -406,7 +407,7 @@ export default function OperationTemplateList({
       {items.length > 0 && (
         <Accordion
           type="multiple"
-          className="divide-y divide-border overflow-hidden rounded-3xl border bg-card/30"
+          className="divide-y divide-border overflow-hidden rounded-2xl bg-block"
         >
           {items.map((template) => {
             const drafts = fieldDrafts[template.type] ?? [];
@@ -602,16 +603,12 @@ export default function OperationTemplateList({
                         </p>
                       </div>
                       <div className="mt-4 space-y-4">
-                        <div className="inline-flex flex-wrap gap-2 rounded-full border p-1">
+                        <div className={segmentListClass}>
                           {(["builder", "json"] as const).map((mode) => (
-                            <Button
+                            <button
                               key={mode}
                               type="button"
-                              size="sm"
-                              variant={editorTab === mode ? "default" : "ghost"}
-                              className={`rounded-full px-4 py-2 text-xs font-medium ${
-                                editorTab === mode ? "" : "text-muted-foreground"
-                              }`}
+                              className={segmentClass(editorTab === mode)}
                               onClick={() =>
                                 setEditorTabs((prev) => ({ ...prev, [template.type]: mode }))
                               }
@@ -623,7 +620,7 @@ export default function OperationTemplateList({
                                 : isChinese
                                   ? "JSON 编辑"
                                   : "JSON editor"}
-                            </Button>
+                            </button>
                           ))}
                         </div>
                         {editorTab === "builder" ? (
@@ -644,7 +641,6 @@ export default function OperationTemplateList({
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="rounded-2xl"
                                   onClick={() => handleUseRecommended(template.type)}
                                 >
                                   {isChinese ? "使用推荐字段" : "Use recommended"}
@@ -659,7 +655,7 @@ export default function OperationTemplateList({
                                   }
                                 >
                                   <PopoverTrigger asChild>
-                                    <Button type="button" size="sm" className="rounded-2xl">
+                                    <Button type="button" size="sm">
                                       <Plus className="mr-1 h-3.5 w-3.5" />
                                       {isChinese ? "添加字段" : "Add field"}
                                     </Button>
@@ -685,7 +681,7 @@ export default function OperationTemplateList({
                                                 [template.type]: false,
                                               }));
                                             }}
-                                            className="flex w-full items-start justify-between rounded-xl border border-transparent bg-muted/40 px-3 py-2 text-left text-sm transition hover:border-primary hover:bg-background disabled:cursor-not-allowed disabled:opacity-60"
+                                            className="flex w-full items-start justify-between px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-60 rounded-xl bg-fill transition-colors hover:bg-fill-hover"
                                           >
                                             <span>
                                               {(isChinese ? field.labelZh : field.labelEn) ??
@@ -708,7 +704,7 @@ export default function OperationTemplateList({
                                         type="button"
                                         variant="outline"
                                         size="sm"
-                                        className="w-full rounded-2xl"
+                                        className="w-full"
                                         onClick={() => {
                                           handleAddCustomField(template.type);
                                           setFieldPickerOpen((prev) => ({
@@ -725,7 +721,7 @@ export default function OperationTemplateList({
                               </div>
                             </div>
                     {drafts.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-border/50 px-4 py-6 text-center text-sm text-muted-foreground">
+                      <div className="px-4 py-6 text-center text-sm text-muted-foreground rounded-xl bg-fill">
                         <p>
                           {isChinese
                             ? "尚未配置字段，可点击“使用推荐字段”快速开始。"
@@ -744,7 +740,7 @@ export default function OperationTemplateList({
                               <FieldSummary field={field} isChinese={isChinese} />
                             </AccordionTrigger>
                             <AccordionContent className="px-1">
-                              <div className="rounded-2xl border border-border/40 bg-background/60 p-4">
+                              <div className="p-4 rounded-xl bg-fill">
                                 <div className="mb-3 flex items-center justify-end gap-1">
                                   <Button
                                     type="button"
@@ -824,7 +820,7 @@ export default function OperationTemplateList({
                               }
                             />
                             {isJsonDirty && (
-                              <p className="text-xs font-medium text-amber-600">
+                              <p className="text-xs font-medium text-warning-text">
                                 {isChinese
                                   ? "JSON 已修改但尚未应用。"
                                   : "JSON changes are not applied yet."}
@@ -837,7 +833,6 @@ export default function OperationTemplateList({
                               <Button
                                 type="button"
                                 size="sm"
-                                className="rounded-2xl"
                                 onClick={() => handleApplyJson(template)}
                               >
                                 {isChinese ? "应用 JSON" : "Apply JSON"}
@@ -846,7 +841,6 @@ export default function OperationTemplateList({
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="rounded-2xl"
                                 onClick={() => handleJsonReset(template.type)}
                               >
                                 <RefreshCw className="mr-1.5 h-4 w-4" />
@@ -860,7 +854,6 @@ export default function OperationTemplateList({
                     <div className="flex justify-end border-t pt-4">
                       <Button
                         type="button"
-                        className="rounded-2xl px-4 py-2 text-sm"
                         disabled={isPending && pendingId === template.type}
                         onClick={() => handleSave(template)}
                       >
@@ -995,7 +988,7 @@ function FieldForm({ field, isChinese, onChange }: FieldFormProps) {
         <Label className="text-xs text-muted-foreground">
           {isChinese ? "是否必填" : "Is required"}
         </Label>
-        <div className="flex items-center justify-between rounded-md border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 px-4 py-2">
+        <div className="flex items-center justify-between rounded-md bg-fill-button px-4 py-2 hover:bg-fill-button-hover">
           <span className="text-xs text-muted-foreground">
             {isChinese ? "必填" : "Required"}
           </span>

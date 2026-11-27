@@ -79,7 +79,7 @@ export default async function ConsumableInventoryDetailPage({
         }
       />
 
-      <section className="rounded-2xl border bg-card/70 p-4">
+      <section className="p-4 rounded-2xl bg-block">
         <dl className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div>
             <dt className="text-xs font-medium uppercase text-muted-foreground">
@@ -132,7 +132,7 @@ export default async function ConsumableInventoryDetailPage({
         </dl>
       </section>
 
-      <section className="space-y-4 rounded-2xl border bg-card/70 p-4">
+      <section className="space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="text-lg font-semibold">
@@ -158,7 +158,7 @@ export default async function ConsumableInventoryDetailPage({
         </div>
         <AdminOnly
           fallback={
-            <div className="rounded-2xl border bg-muted/30 p-4 text-sm text-muted-foreground">
+            <div className="p-4 text-sm text-muted-foreground rounded-xl bg-fill">
               {isChinese
                 ? "只有系统管理员可以查看与填写盘点条目。"
                 : "Only administrators can view and record inventory entries."}

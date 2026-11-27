@@ -210,9 +210,56 @@ const AssetCategoryTable = forwardRef<AssetCategoryTableHandle, Props>(function 
     );
   };
 
+  const renderActions = (category: AssetCategory) => (
+    <div className="flex items-center justify-end gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => openEditDialog(category)}
+      >
+        {isChinese ? "编辑" : "Edit"}
+      </Button>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-danger-text hover:text-danger-text"
+          >
+            {isChinese ? "删除" : "Delete"}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {isChinese ? "确认删除类别" : "Delete category?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {isChinese
+                ? "删除后无法恢复，且该类别必须未被资产使用。"
+                : "This action cannot be undone and the category must not be in use."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {isChinese ? "取消" : "Cancel"}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => handleDelete(category)}
+              disabled={pending}
+            >
+              {isChinese ? "确认删除" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+
   return (
     <>
-      <div className="rounded-2xl border bg-muted/20 p-3 text-sm text-muted-foreground md:flex md:items-center md:justify-between">
+      <div className="p-3 text-sm text-muted-foreground md:flex md:items-center md:justify-between rounded-2xl bg-block">
         <p>
           {isChinese
             ? `共 ${categories.length} 个类别`
@@ -227,7 +274,7 @@ const AssetCategoryTable = forwardRef<AssetCategoryTableHandle, Props>(function 
       </div>
 
       {displayedCategories.length === 0 ? (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {categories.length === 0 && !search.trim()
             ? isChinese
               ? "尚未创建任何资产类别。"
@@ -237,107 +284,85 @@ const AssetCategoryTable = forwardRef<AssetCategoryTableHandle, Props>(function 
               : "No categories match the current search."}
         </div>
       ) : (
-        <section className="overflow-hidden rounded-2xl border bg-card">
-          <Table className="text-sm">
-            <TableHeader className="bg-muted/30">
-              <TableRow className="text-xs uppercase tracking-wide text-muted-foreground">
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "显示名称" : "Display Name"}
-                </TableHead>
-                <TableHead className="px-4 py-3">Code</TableHead>
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "默认编号前缀" : "No. Prefix"}
-                </TableHead>
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "描述" : "Description"}
-                </TableHead>
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "颜色" : "Color"}
-                </TableHead>
-                <TableHead className="px-4 py-3 text-right">
-                  {isChinese ? "操作" : "Actions"}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {displayedCategories.map((category) => (
-                <TableRow key={category.id}>
-                  <TableCell className="px-4 py-3">
-                    <div className="font-medium text-foreground">
-                      {isChinese ? category.labelZh : category.labelEn}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {isChinese ? category.labelEn : category.labelZh}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-xs text-muted-foreground">
-                    {category.code}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-xs text-muted-foreground">
-                    {category.assetNoPrefix ? category.assetNoPrefix : "-"}
-                  </TableCell>
-                  <TableCell className="px-4 py-3">
-                    {category.description ? (
-                      <span className="text-sm text-muted-foreground">
-                        {category.description}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">-</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-3">{renderColor(category.color)}</TableCell>
-                  <TableCell className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="rounded-full px-3"
-                        onClick={() => openEditDialog(category)}
-                      >
-                        {isChinese ? "编辑" : "Edit"}
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="rounded-full px-3 text-destructive hover:text-destructive"
-                          >
-                            {isChinese ? "删除" : "Delete"}
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>
-                              {isChinese ? "确认删除类别" : "Delete category?"}
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                              {isChinese
-                                ? "删除后无法恢复，且该类别必须未被资产使用。"
-                                : "This action cannot be undone and the category must not be in use."}
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>
-                              {isChinese ? "取消" : "Cancel"}
-                            </AlertDialogCancel>
-                            <AlertDialogAction
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              onClick={() => handleDelete(category)}
-                              disabled={pending}
-                            >
-                              {isChinese ? "确认删除" : "Delete"}
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </TableCell>
+        <>
+          {/* 手机上是卡片列表，电脑上是表格 */}
+          <ul className="space-y-2 md:hidden">
+            {displayedCategories.map((category) => (
+              <li key={category.id} className="rounded-2xl bg-block p-4">
+                <div className="flex items-center gap-2">
+                  {category.color ? (
+                    <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ backgroundColor: category.color }} />
+                  ) : null}
+                  <p className="min-w-0 truncate font-medium">{isChinese ? category.labelZh : category.labelEn}</p>
+                  <span className="truncate text-xs text-text-3">{isChinese ? category.labelEn : category.labelZh}</span>
+                </div>
+                <p className="mt-1 text-xs text-text-3">
+                  {category.code}
+                  {category.assetNoPrefix ? ` · ${isChinese ? "前缀" : "Prefix"} ${category.assetNoPrefix}` : ""}
+                </p>
+                {category.description ? <p className="mt-2 text-sm text-text-2">{category.description}</p> : null}
+                <div className="mt-3">{renderActions(category)}</div>
+              </li>
+            ))}
+          </ul>
+          <section className="overflow-hidden rounded-2xl bg-block max-md:hidden">
+            <Table className="text-sm">
+              <TableHeader className="bg-muted/30">
+                <TableRow className="text-xs uppercase tracking-wide text-muted-foreground">
+                  <TableHead className="px-4 py-3">
+                    {isChinese ? "显示名称" : "Display Name"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3">Code</TableHead>
+                  <TableHead className="px-4 py-3">
+                    {isChinese ? "默认编号前缀" : "No. Prefix"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3">
+                    {isChinese ? "描述" : "Description"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3">
+                    {isChinese ? "颜色" : "Color"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-right">
+                    {isChinese ? "操作" : "Actions"}
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
+              </TableHeader>
+              <TableBody>
+                {displayedCategories.map((category) => (
+                  <TableRow key={category.id}>
+                    <TableCell className="px-4 py-3">
+                      <div className="font-medium text-foreground">
+                        {isChinese ? category.labelZh : category.labelEn}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {isChinese ? category.labelEn : category.labelZh}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs text-muted-foreground">
+                      {category.code}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs text-muted-foreground">
+                      {category.assetNoPrefix ? category.assetNoPrefix : "-"}
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      {category.description ? (
+                        <span className="text-sm text-muted-foreground">
+                          {category.description}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-4 py-3">{renderColor(category.color)}</TableCell>
+                    <TableCell className="px-4 py-3 text-right">
+                      {renderActions(category)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </section>
+        </>
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

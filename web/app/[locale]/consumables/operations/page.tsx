@@ -142,20 +142,20 @@ export default async function ConsumableOperationsPage({
         actions={
           <DownloadLink
             href={exportHref}
-            className="inline-flex items-center justify-center rounded-2xl border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
           >
             {isChinese ? "导出 XLSX" : "Export XLSX"}
           </DownloadLink>
         }
       />
 
-      <section className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         {summaryCards.map((card) => (
           <div
             key={card.key}
-            className="rounded-2xl border bg-card px-4 py-3 shadow-sm"
+            className="px-4 py-3 rounded-2xl bg-block"
           >
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+            <p className="text-xs text-text-2">
               {isChinese ? card.labelZh : card.labelEn}
             </p>
             <p className="mt-2 text-2xl font-semibold">
@@ -171,84 +171,115 @@ export default async function ConsumableOperationsPage({
       />
 
       {report.items.length === 0 ? (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {isChinese
             ? "暂无符合条件的操作记录，请调整筛选条件。"
             : "No operations match the current filters."}
         </div>
       ) : (
-        <section className="space-y-4 rounded-3xl border bg-card p-5 shadow-sm">
-          <div className="overflow-x-auto">
-            <Table className="text-sm">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{isChinese ? "耗材 / 操作" : "Consumable / Operation"}</TableHead>
-                  <TableHead>{isChinese ? "操作者" : "Actor"}</TableHead>
-                  <TableHead>{isChinese ? "数量变化" : "Quantity Delta"}</TableHead>
-                  <TableHead>{isChinese ? "状态" : "Status"}</TableHead>
-                  <TableHead>{isChinese ? "时间" : "Timestamp"}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {report.items.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline">
-                          {isChinese
-                            ? CONSUMABLE_OPERATION_TYPE_LABELS[entry.type].zh
-                            : CONSUMABLE_OPERATION_TYPE_LABELS[entry.type].en}
-                        </Badge>
-                        <Link
-                          href={`/${locale}/consumables/${entry.consumableId}`}
-                          className="font-medium text-primary hover:underline"
-                        >
-                          {entry.consumableName}
-                        </Link>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        {entry.description || (isChinese ? "无描述" : "No description")}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        ID: <span className="font-mono">{entry.id}</span>
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <p className="font-medium">{entry.actor}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {entry.keeper ?? "-"}
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <p className="font-medium text-foreground">
-                        {formatDelta(entry.quantityDelta)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {isChinese ? "预留" : "Reserved"}:{" "}
-                        {formatDelta(entry.reservedDelta)}
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={statusLabels[entry.status].variant}>
-                        {isChinese
-                          ? statusLabels[entry.status].zh
-                          : statusLabels[entry.status].en}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {formatDate(entry.createdAt, locale)}
-                    </TableCell>
+        <>
+          {/* 手机上是卡片列表，电脑上是表格 */}
+          <ul className="space-y-2 md:hidden">
+            {report.items.map((entry) => (
+              <li key={entry.id} className="rounded-2xl bg-block p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <Link
+                    href={`/${locale}/consumables/${entry.consumableId}`}
+                    className="line-clamp-2 font-medium wrap-break-word hover:underline"
+                  >
+                    {entry.consumableName}
+                  </Link>
+                  <Badge variant={statusLabels[entry.status].variant} className="shrink-0">
+                    {isChinese ? statusLabels[entry.status].zh : statusLabels[entry.status].en}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-xs text-text-3">
+                  {isChinese
+                    ? CONSUMABLE_OPERATION_TYPE_LABELS[entry.type].zh
+                    : CONSUMABLE_OPERATION_TYPE_LABELS[entry.type].en}{" "}
+                  {formatDelta(entry.quantityDelta)} · {isChinese ? "预留" : "Reserved"}{" "}
+                  {formatDelta(entry.reservedDelta)}
+                </p>
+                {entry.description ? <p className="mt-2 text-sm wrap-break-word">{entry.description}</p> : null}
+                <p className="mt-2 text-xs text-text-2">
+                  {entry.actor}
+                  {entry.keeper ? ` · ${entry.keeper}` : ""} · {formatDate(entry.createdAt, locale)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <section className="rounded-2xl bg-block p-5 max-md:hidden">
+            <div className="overflow-x-auto">
+              <Table className="text-sm">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{isChinese ? "耗材 / 操作" : "Consumable / Operation"}</TableHead>
+                    <TableHead>{isChinese ? "操作者" : "Actor"}</TableHead>
+                    <TableHead>{isChinese ? "数量变化" : "Quantity Delta"}</TableHead>
+                    <TableHead>{isChinese ? "状态" : "Status"}</TableHead>
+                    <TableHead>{isChinese ? "时间" : "Timestamp"}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-        </section>
+                </TableHeader>
+                <TableBody>
+                  {report.items.map((entry) => (
+                    <TableRow key={entry.id}>
+                      <TableCell className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">
+                            {isChinese
+                              ? CONSUMABLE_OPERATION_TYPE_LABELS[entry.type].zh
+                              : CONSUMABLE_OPERATION_TYPE_LABELS[entry.type].en}
+                          </Badge>
+                          <Link
+                            href={`/${locale}/consumables/${entry.consumableId}`}
+                            className="font-medium text-primary hover:underline"
+                          >
+                            {entry.consumableName}
+                          </Link>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {entry.description || (isChinese ? "无描述" : "No description")}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          ID: <span className="font-mono">{entry.id}</span>
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <p className="font-medium">{entry.actor}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {entry.keeper ?? "-"}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <p className="font-medium text-foreground">
+                          {formatDelta(entry.quantityDelta)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {isChinese ? "预留" : "Reserved"}:{" "}
+                          {formatDelta(entry.reservedDelta)}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={statusLabels[entry.status].variant}>
+                          {isChinese
+                            ? statusLabels[entry.status].zh
+                            : statusLabels[entry.status].en}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {formatDate(entry.createdAt, locale)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+        </>
       )}
 
       {report.total > 0 && (
-        <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 p-4 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between rounded-2xl bg-block">
           <p className="shrink-0">
             {isChinese ? `共 ${report.total} 条记录` : `${report.total} records total`}
           </p>

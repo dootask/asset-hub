@@ -196,9 +196,56 @@ const CompanyTable = forwardRef<CompanyTableHandle, Props>(function CompanyTable
     });
   };
 
+  const renderActions = (company: Company) => (
+    <div className="flex items-center justify-end gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => openEditDialog(company)}
+      >
+        {isChinese ? "编辑" : "Edit"}
+      </Button>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-danger-text hover:text-danger-text"
+          >
+            {isChinese ? "删除" : "Delete"}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {isChinese ? "确认删除公司" : "Delete company?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {isChinese
+                ? "删除后将无法恢复，且相关资产需要重新分配公司。"
+                : "This action cannot be undone and related assets must be reassigned."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {isChinese ? "取消" : "Cancel"}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => handleDelete(company)}
+              disabled={pending}
+            >
+              {isChinese ? "确认删除" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+
   return (
     <>
-      <div className="space-y-2 rounded-2xl border bg-muted/20 p-4 text-sm text-muted-foreground">
+      <div className="space-y-2 p-4 text-sm text-muted-foreground rounded-2xl bg-block">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p>
             {isChinese
@@ -217,7 +264,7 @@ const CompanyTable = forwardRef<CompanyTableHandle, Props>(function CompanyTable
       </div>
 
       {displayedCompanies.length === 0 ? (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {companies.length === 0 && !search.trim()
             ? isChinese
               ? "尚未创建任何公司记录。"
@@ -227,110 +274,86 @@ const CompanyTable = forwardRef<CompanyTableHandle, Props>(function CompanyTable
               : "No companies match the current search."}
         </div>
       ) : (
-        <section className="overflow-hidden rounded-2xl border bg-card">
-          <Table className="text-sm">
-            <TableHeader className="bg-muted/30">
-              <TableRow className="text-xs uppercase tracking-wide text-muted-foreground">
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "公司名称" : "Company"}
-                </TableHead>
-                <TableHead className="px-4 py-3">Code</TableHead>
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "描述" : "Description"}
-                </TableHead>
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "创建时间" : "Created"}
-                </TableHead>
-                <TableHead className="px-4 py-3 text-right">
-                  {isChinese ? "操作" : "Actions"}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {displayedCompanies.map((company) => (
-                <TableRow key={company.id}>
-                  <TableCell className="px-4 py-3">
-                    <div className="font-medium text-foreground">
-                      {company.name}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {company.id}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-xs font-mono text-muted-foreground">
-                    {company.code}
-                  </TableCell>
-                  <TableCell className="px-4 py-3">
-                    {company.description ? (
-                      <span className="text-sm text-muted-foreground">
-                        {company.description}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">-</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-xs text-muted-foreground">
-                    {new Date(company.createdAt).toLocaleDateString(
-                      locale === "zh" ? "zh-CN" : "en-US",
-                      {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      },
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="rounded-full px-3"
-                        onClick={() => openEditDialog(company)}
-                      >
-                        {isChinese ? "编辑" : "Edit"}
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="rounded-full px-3 text-destructive hover:text-destructive"
-                          >
-                            {isChinese ? "删除" : "Delete"}
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>
-                              {isChinese ? "确认删除公司" : "Delete company?"}
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                              {isChinese
-                                ? "删除后将无法恢复，且相关资产需要重新分配公司。"
-                                : "This action cannot be undone and related assets must be reassigned."}
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>
-                              {isChinese ? "取消" : "Cancel"}
-                            </AlertDialogCancel>
-                            <AlertDialogAction
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              onClick={() => handleDelete(company)}
-                              disabled={pending}
-                            >
-                              {isChinese ? "确认删除" : "Delete"}
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </TableCell>
+        <>
+          {/* 手机上是卡片列表，电脑上是表格 */}
+          <ul className="space-y-2 md:hidden">
+            {displayedCompanies.map((company) => (
+              <li key={company.id} className="rounded-2xl bg-block p-4">
+                <p className="font-medium">{company.name}</p>
+                <p className="mt-1 text-xs text-text-3">
+                  <span className="font-mono">{company.code}</span> ·{" "}
+                  {new Date(company.createdAt).toLocaleDateString(locale === "zh" ? "zh-CN" : "en-US", {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </p>
+                {company.description ? <p className="mt-2 text-sm text-text-2">{company.description}</p> : null}
+                <div className="mt-3">{renderActions(company)}</div>
+              </li>
+            ))}
+          </ul>
+          <section className="overflow-hidden rounded-2xl bg-block max-md:hidden">
+            <Table className="text-sm">
+              <TableHeader className="bg-muted/30">
+                <TableRow className="text-xs uppercase tracking-wide text-muted-foreground">
+                  <TableHead className="px-4 py-3">
+                    {isChinese ? "公司名称" : "Company"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3">Code</TableHead>
+                  <TableHead className="px-4 py-3">
+                    {isChinese ? "描述" : "Description"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3">
+                    {isChinese ? "创建时间" : "Created"}
+                  </TableHead>
+                  <TableHead className="px-4 py-3 text-right">
+                    {isChinese ? "操作" : "Actions"}
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
+              </TableHeader>
+              <TableBody>
+                {displayedCompanies.map((company) => (
+                  <TableRow key={company.id}>
+                    <TableCell className="px-4 py-3">
+                      <div className="font-medium text-foreground">
+                        {company.name}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {company.id}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs font-mono text-muted-foreground">
+                      {company.code}
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      {company.description ? (
+                        <span className="text-sm text-muted-foreground">
+                          {company.description}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs text-muted-foreground">
+                      {new Date(company.createdAt).toLocaleDateString(
+                        locale === "zh" ? "zh-CN" : "en-US",
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        },
+                      )}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
+                      {renderActions(company)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </section>
+        </>
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

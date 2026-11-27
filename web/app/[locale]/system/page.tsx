@@ -108,7 +108,7 @@ export default async function SystemOverviewPage({ params }: PageProps) {
           <Link
             key={card.id}
             href={`/${locale}/system/${card.href}`}
-            className="group rounded-2xl border p-5 transition hover:border-primary hover:bg-primary/5"
+            className="group p-5 rounded-2xl bg-block transition-colors hover:bg-block-hover"
           >
             <h2 className="text-lg font-semibold">
               {isChinese ? card.titleZh : card.titleEn}

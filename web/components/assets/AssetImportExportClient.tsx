@@ -137,7 +137,7 @@ export default function AssetImportExportClient({ locale, categories, companies 
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border bg-card/70 p-4 shadow-sm">
+      <section className="p-4 rounded-2xl bg-block">
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">
             {isChinese ? "导出资产列表" : "Export Assets"}
@@ -227,7 +227,7 @@ export default function AssetImportExportClient({ locale, categories, companies 
                 <label
                   key={status}
                   htmlFor={checkboxId}
-                  className="flex items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2"
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-fill"
                 >
                   <Checkbox
                     id={checkboxId}
@@ -263,7 +263,7 @@ export default function AssetImportExportClient({ locale, categories, companies 
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-card/70 p-4 shadow-sm">
+      <section className="p-4 rounded-2xl bg-block">
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">
             {isChinese ? "导入资产数据" : "Import Assets"}
@@ -347,7 +347,7 @@ export default function AssetImportExportClient({ locale, categories, companies 
             </p>
           )}
           {importResult && (
-            <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-200">
+            <div className="rounded-2xl bg-primary-soft p-3 text-sm text-primary-text">
               <p>
                 {isChinese
                   ? `导入成功 ${importResult.imported} 条，跳过 ${importResult.skipped} 条。`
@@ -366,7 +366,7 @@ export default function AssetImportExportClient({ locale, categories, companies 
             <Button
               type="submit"
               disabled={uploading}
-              className="rounded-2xl px-6"
+              className="px-6"
             >
               {uploading
                 ? isChinese

@@ -61,11 +61,11 @@ export default function AlertSettingsForm({ locale, initialSettings }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4 rounded-2xl border bg-card p-5">
+      <div className="space-y-4 p-5 rounded-2xl bg-block">
         {rows.map((row) => (
           <div
             key={row.key}
-            className="flex flex-col gap-2 rounded-xl border border-dashed border-muted-foreground/30 bg-muted/20 p-4 md:flex-row md:items-center md:justify-between"
+            className="flex flex-col gap-2 p-4 md:flex-row md:items-center md:justify-between rounded-xl bg-fill"
           >
             <div>
               <Label className="text-base font-semibold">{row.label}</Label>

@@ -649,7 +649,7 @@ export default function ConsumableOperationForm({
       )}
 
       {requiresApproval && (
-        <div className="space-y-3 rounded-2xl border border-dashed border-muted-foreground/40 bg-card/50 p-3 text-xs">
+        <div className="space-y-3 rounded-xl bg-fill p-3 text-xs">
           <p>{approvalHint}</p>
           <div className="space-y-1.5 text-left">
             <Label className="text-xs font-medium text-muted-foreground">

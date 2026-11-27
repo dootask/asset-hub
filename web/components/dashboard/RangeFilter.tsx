@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { segmentClass, segmentListClass } from "@/components/ui/controls";
 
 const RANGE_OPTIONS = [
   { value: 7, labelZh: "近 7 天", labelEn: "Last 7 days" },
@@ -44,20 +44,12 @@ export default function RangeFilter({ locale, value }: Props) {
   };
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-2"
-      data-testid="dashboard-range-filter"
-    >
+    <div className={segmentListClass} data-testid="dashboard-range-filter">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
-          className={cn(
-            "rounded-full border px-4 py-1.5 text-xs font-medium transition",
-            option.active
-              ? "border-primary text-primary shadow-sm"
-              : "border-muted-foreground/30 text-muted-foreground hover:text-foreground",
-          )}
+          className={segmentClass(option.active)}
           onClick={() => handleSelect(option.value)}
         >
           {isChinese ? option.labelZh : option.labelEn}

@@ -488,18 +488,18 @@ export default function ApprovalReassignForm(props: Props) {
       </div>
 
       {configError && (
-        <p className="rounded-2xl border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
+        <p className="p-3 text-xs rounded-xl bg-danger-soft text-danger-text">
           {configError}
         </p>
       )}
       {loadingConfig && !configError && (
-        <p className="rounded-2xl border border-dashed border-muted-foreground/20 bg-muted/20 p-3 text-xs text-muted-foreground">
+        <p className="p-3 text-xs text-muted-foreground rounded-xl bg-fill">
           {isChinese ? "正在加载审批配置..." : "Loading approval configuration..."}
         </p>
       )}
 
       {lockedByConfig && (
-        <p className="rounded-2xl border border-dashed border-muted-foreground/40 bg-muted/20 p-3 text-xs text-muted-foreground">
+        <p className="p-3 text-xs text-muted-foreground rounded-xl bg-fill">
           {isChinese
             ? "当前审批配置不允许更换审批人。"
             : "Approver is locked by system configuration."}
@@ -716,7 +716,7 @@ export default function ApprovalReassignForm(props: Props) {
           !hasApproverChanged ||
           missingComment
         }
-        className="w-full rounded-2xl"
+        className="w-full"
       >
         {submitting
           ? isChinese

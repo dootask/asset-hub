@@ -153,9 +153,93 @@ export default function BackupManager({ locale, initialBackups }: Props) {
 
   const hasBackups = sortedBackups.length > 0;
 
+  const renderActions = (backup: BackupRecord) => (
+    <div className="flex items-center justify-end gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => handleDownload(backup)}
+        disabled={pending}
+      >
+        {isChinese ? "下载" : "Download"}
+      </Button>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={pending}
+          >
+            {isChinese ? "还原" : "Restore"}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {isChinese ? "确认还原备份" : "Restore backup?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {isChinese
+                ? `确定要从备份「${backup.filename}」还原吗？当前数据将被覆盖，请在业务低峰执行。`
+                : `Restore from backup "${backup.filename}"? This will overwrite current data. Proceed during maintenance window.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {isChinese ? "取消" : "Cancel"}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-warning text-white hover:bg-warning/90"
+              onClick={() => handleRestore(backup)}
+              disabled={pending}
+            >
+              {isChinese ? "确认还原" : "Restore"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-danger-text hover:text-danger-text"
+            disabled={pending}
+          >
+            {isChinese ? "删除" : "Delete"}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {isChinese ? "确认删除备份" : "Delete backup?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {isChinese
+                ? `确定要删除备份「${backup.filename}」吗？操作不可撤销。`
+                : `Delete backup "${backup.filename}"? This cannot be undone.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {isChinese ? "取消" : "Cancel"}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => handleDelete(backup)}
+              disabled={pending}
+            >
+              {isChinese ? "确认删除" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
-      <div className="space-y-3 rounded-2xl border border-amber-200/60 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-100">
+      <div className="space-y-3 rounded-2xl bg-warning-soft p-4 text-sm text-warning-text">
         <p className="font-semibold">
           {isChinese ? "高风险操作提示" : "High-risk operation notice"}
         </p>
@@ -173,7 +257,7 @@ export default function BackupManager({ locale, initialBackups }: Props) {
         </ul>
       </div>
 
-      <div className="space-y-3 rounded-2xl border bg-card p-4">
+      <div className="space-y-3 p-4 rounded-2xl bg-block">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-col gap-2 lg:flex-row lg:items-center">
             <Input
@@ -203,153 +287,82 @@ export default function BackupManager({ locale, initialBackups }: Props) {
         </div>
       </div>
 
-      <div className="space-y-2 rounded-2xl border bg-muted/20 p-4 text-sm text-muted-foreground">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <h2 className="text-base font-semibold text-foreground">
-            {isChinese ? "备份列表" : "Backup list"}
-          </h2>
-          <p>
-            {isChinese
-              ? "包含手动创建和自动生成的备份（如还原前的安全副本）。"
-              : "Includes manual backups and auto safety snapshots created before restores."}
-          </p>
-        </div>
-      </div>
+      <section>
+        <h2 className="text-base font-semibold">{isChinese ? "备份列表" : "Backup list"}</h2>
+        <p className="mt-1 text-sm text-text-2">
+          {isChinese
+            ? "包含手动创建和自动生成的备份（如还原前的安全副本）。"
+            : "Includes manual backups and auto safety snapshots created before restores."}
+        </p>
 
-      {hasBackups ? (
-        <section className="overflow-hidden rounded-2xl border bg-card">
-          <Table className="text-sm">
-            <TableHeader className="bg-muted/30">
-              <TableRow className="text-xs uppercase tracking-wide text-muted-foreground">
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "文件名" : "Filename"}
-                </TableHead>
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "创建时间" : "Created"}
-                </TableHead>
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "大小" : "Size"}
-                </TableHead>
-                <TableHead className="px-4 py-3">
-                  {isChinese ? "备注" : "Note"}
-                </TableHead>
-                <TableHead className="px-4 py-3 text-right">
-                  {isChinese ? "操作" : "Actions"}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+        {hasBackups ? (
+          <>
+            {/* 手机上是卡片列表，电脑上是表格 */}
+            <ul className="mt-3 space-y-2 md:hidden">
               {sortedBackups.map((backup) => (
-                <TableRow key={backup.id}>
-                  <TableCell className="px-4 py-3">
-                    <div className="font-mono text-xs md:text-sm">
-                      {backup.filename}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-muted-foreground">
-                    {formatDate(backup.createdAt, locale)}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-muted-foreground">
-                    {formatSize(backup.size)}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 max-w-[280px] truncate text-muted-foreground">
-                    {backup.note ?? "—"}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="rounded-full px-3"
-                        onClick={() => handleDownload(backup)}
-                        disabled={pending}
-                      >
-                        {isChinese ? "下载" : "Download"}
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            className="rounded-full px-3"
-                            disabled={pending}
-                          >
-                            {isChinese ? "还原" : "Restore"}
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>
-                              {isChinese ? "确认还原备份" : "Restore backup?"}
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                              {isChinese
-                                ? `确定要从备份「${backup.filename}」还原吗？当前数据将被覆盖，请在业务低峰执行。`
-                                : `Restore from backup "${backup.filename}"? This will overwrite current data. Proceed during maintenance window.`}
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>
-                              {isChinese ? "取消" : "Cancel"}
-                            </AlertDialogCancel>
-                            <AlertDialogAction
-                              className="bg-amber-600 text-white hover:bg-amber-600/90"
-                              onClick={() => handleRestore(backup)}
-                              disabled={pending}
-                            >
-                              {isChinese ? "确认还原" : "Restore"}
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="rounded-full px-3 text-destructive hover:text-destructive"
-                            disabled={pending}
-                          >
-                            {isChinese ? "删除" : "Delete"}
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>
-                              {isChinese ? "确认删除备份" : "Delete backup?"}
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                              {isChinese
-                                ? `确定要删除备份「${backup.filename}」吗？操作不可撤销。`
-                                : `Delete backup "${backup.filename}"? This cannot be undone.`}
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>
-                              {isChinese ? "取消" : "Cancel"}
-                            </AlertDialogCancel>
-                            <AlertDialogAction
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              onClick={() => handleDelete(backup)}
-                              disabled={pending}
-                            >
-                              {isChinese ? "确认删除" : "Delete"}
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <li key={backup.id} className="rounded-2xl bg-block p-4">
+                  <p className="font-mono text-xs break-all">{backup.filename}</p>
+                  <p className="mt-1 text-xs text-text-3">
+                    {formatDate(backup.createdAt, locale)} · {formatSize(backup.size)}
+                  </p>
+                  {backup.note ? <p className="mt-2 text-sm text-text-2">{backup.note}</p> : null}
+                  <div className="mt-3">{renderActions(backup)}</div>
+                </li>
               ))}
-            </TableBody>
-          </Table>
-        </section>
-      ) : (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
-          {isChinese ? "暂无备份" : "No backups yet"}
-        </div>
-      )}
+            </ul>
+            <div className="mt-3 overflow-hidden rounded-2xl bg-block max-md:hidden">
+              <Table className="text-sm">
+                <TableHeader className="bg-muted/30">
+                  <TableRow className="text-xs uppercase tracking-wide text-muted-foreground">
+                    <TableHead className="px-4 py-3">
+                      {isChinese ? "文件名" : "Filename"}
+                    </TableHead>
+                    <TableHead className="px-4 py-3">
+                      {isChinese ? "创建时间" : "Created"}
+                    </TableHead>
+                    <TableHead className="px-4 py-3">
+                      {isChinese ? "大小" : "Size"}
+                    </TableHead>
+                    <TableHead className="px-4 py-3">
+                      {isChinese ? "备注" : "Note"}
+                    </TableHead>
+                    <TableHead className="px-4 py-3 text-right">
+                      {isChinese ? "操作" : "Actions"}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sortedBackups.map((backup) => (
+                    <TableRow key={backup.id}>
+                      <TableCell className="px-4 py-3">
+                        <div className="font-mono text-xs md:text-sm">
+                          {backup.filename}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-muted-foreground">
+                        {formatDate(backup.createdAt, locale)}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-muted-foreground">
+                        {formatSize(backup.size)}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 max-w-[280px] truncate text-muted-foreground">
+                        {backup.note ?? "—"}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right">
+                        {renderActions(backup)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
+        ) : (
+          <div className="mt-3 p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
+            {isChinese ? "暂无备份" : "No backups yet"}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

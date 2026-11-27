@@ -1277,7 +1277,7 @@ export default function NewPurchaseForm({
         )}
       </div>
 
-      <div className="space-y-2 rounded-2xl border bg-muted/20 p-4">
+      <div className="space-y-2">
         <div>
           <p className="text-sm font-semibold">
             {isChinese ? "操作详情" : "Operation Details"}
@@ -1290,7 +1290,7 @@ export default function NewPurchaseForm({
         </div>
 
         {templateError && (
-          <p className="rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+          <p className="p-3 text-xs rounded-xl bg-danger-soft text-danger-text">
             {templateError}
           </p>
         )}
@@ -1308,7 +1308,7 @@ export default function NewPurchaseForm({
         )}
 
         {hasCostField && (
-          <div className="mt-4 flex items-start justify-between gap-3 rounded-2xl border bg-card/60 p-3">
+          <div className="mt-4 flex items-start justify-between gap-3 p-3 rounded-xl bg-fill">
             <div className="space-y-1">
               <p className="text-sm font-medium">
                 {isChinese ? "同步采购价格" : "Sync purchase price"}
@@ -1585,7 +1585,7 @@ export default function NewPurchaseForm({
               : !formState.assetName) ||
             !formState.title
           }
-          className="rounded-2xl px-8"
+          className="px-8"
         >
           {submitting
             ? isChinese
@@ -1599,7 +1599,6 @@ export default function NewPurchaseForm({
           type="button"
           variant="ghost"
           onClick={() => router.back()}
-          className="rounded-2xl"
         >
           {isChinese ? "取消" : "Cancel"}
         </Button>

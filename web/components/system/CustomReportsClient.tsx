@@ -229,7 +229,7 @@ export default function CustomReportsClient({
             <Label>{isChinese ? "状态筛选" : "Status Filter"}</Label>
             <div className="grid grid-cols-2 gap-2">
               {ASSET_STATUSES.map((status) => (
-                <label key={status} className="flex items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2 text-sm">
+                <label key={status} className="flex items-center gap-2 px-3 py-2 text-sm rounded-2xl bg-block">
                   <Checkbox
                     checked={Array.isArray(formState.filters.status)
                       ? formState.filters.status.includes(status)
@@ -289,7 +289,7 @@ export default function CustomReportsClient({
           <Label>{isChinese ? "状态筛选" : "Status Filter"}</Label>
           <div className="grid grid-cols-2 gap-2">
             {["pending", "approved", "rejected", "cancelled"].map((status) => (
-              <label key={status} className="flex items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2 text-sm">
+              <label key={status} className="flex items-center gap-2 px-3 py-2 text-sm rounded-2xl bg-block">
                 <Checkbox
                   checked={Array.isArray(formState.filters.status)
                     ? formState.filters.status.includes(status)
@@ -313,7 +313,7 @@ export default function CustomReportsClient({
           <Label>{isChinese ? "审批类型" : "Approval Type"}</Label>
           <div className="grid grid-cols-2 gap-2">
             {APPROVAL_TYPES.map((type) => (
-              <label key={type.value} className="flex items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2 text-sm">
+              <label key={type.value} className="flex items-center gap-2 px-3 py-2 text-sm rounded-2xl bg-block">
                 <Checkbox
                   checked={Array.isArray(formState.filters.type)
                     ? formState.filters.type.includes(type.value)
@@ -368,13 +368,13 @@ export default function CustomReportsClient({
               : "Save frequently used asset or approval reports and preview them on demand."}
           </p>
         </div>
-        <Button onClick={openCreateDialog} className="rounded-2xl px-4 py-2 text-sm">
+        <Button onClick={openCreateDialog}>
           {isChinese ? "新增报表" : "New Report"}
         </Button>
       </div>
 
       {views.length === 0 ? (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {isChinese
             ? "尚未创建任何自定义报表。"
             : "No custom report views yet. Create one to get started."}
@@ -382,7 +382,7 @@ export default function CustomReportsClient({
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {views.map((view) => (
-            <div key={view.id} className="flex flex-col gap-3 rounded-2xl border bg-card/70 p-4">
+            <div key={view.id} className="flex flex-col gap-3 p-4 rounded-2xl bg-block">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm text-muted-foreground uppercase">
@@ -413,7 +413,7 @@ export default function CustomReportsClient({
                   </Button>
                 </div>
               </div>
-              <div className="rounded-2xl border border-dashed bg-muted/20 p-3 text-xs text-muted-foreground">
+              <div className="p-3 text-xs text-muted-foreground rounded-xl bg-fill">
                 <p>
                   {isChinese ? "字段：" : "Fields:"} {view.fields.join(", ")}
                 </p>
@@ -489,7 +489,7 @@ export default function CustomReportsClient({
                   {fieldsForSource.map((field) => (
                     <label
                       key={field.key}
-                      className="flex items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2 text-sm"
+                      className="flex items-center gap-2 px-3 py-2 text-sm rounded-2xl bg-block"
                     >
                       <Checkbox
                         checked={formState.fields.includes(field.key)}

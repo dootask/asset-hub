@@ -78,7 +78,7 @@ export default async function AssetsOverviewPage({
             <Link
               key={section.href}
               href={section.href}
-              className="rounded-2xl border bg-card/70 p-5 transition hover:border-primary hover:bg-primary/5"
+              className="p-5 rounded-2xl bg-block transition-colors hover:bg-block-hover"
             >
               <h2 className="text-lg font-semibold">
                 {isChinese ? section.titleZh : section.titleEn}

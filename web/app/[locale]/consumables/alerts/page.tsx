@@ -40,7 +40,7 @@ export default async function ConsumableAlertsPage({
             : "Track low-stock and out-of-stock notifications."
         }
         actions={
-          <div className="rounded-2xl border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+          <div className="px-4 py-2 text-xs text-muted-foreground rounded-2xl bg-block">
             {isChinese
               ? `已配置 ${categories.length} 个耗材类别`
               : `${categories.length} consumable categories configured`}

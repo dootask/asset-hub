@@ -2,8 +2,9 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import clsx from "clsx";
+import FilterPanel from "@/components/filters/FilterPanel";
 import { Button } from "@/components/ui/button";
+import { pillClass } from "@/components/ui/controls";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -118,7 +119,7 @@ export default function AssetFilters({
   }, [companies, isChinese]);
 
   return (
-    <div className="rounded-2xl border bg-muted/40 p-4">
+    <FilterPanel locale={locale} filterKeys={["search", "status", "category", "company"]}>
       <div className="flex flex-col gap-4 md:flex-row md:items-end">
         <div className="flex flex-1 flex-col gap-1.5">
           <Label htmlFor="asset-filter-search" className="text-sm font-medium text-muted-foreground">
@@ -174,7 +175,6 @@ export default function AssetFilters({
           <Button
             type="button"
             onClick={applyFilters}
-            className="rounded-xl px-4 py-2 text-sm shadow"
           >
             {isChinese ? "应用筛选" : "Apply"}
           </Button>
@@ -182,7 +182,6 @@ export default function AssetFilters({
             type="button"
             variant="outline"
             onClick={resetFilters}
-            className="rounded-xl px-4 py-2 text-sm"
           >
             {isChinese ? "重置" : "Reset"}
           </Button>
@@ -201,12 +200,7 @@ export default function AssetFilters({
                 key={status}
                 type="button"
                 onClick={() => toggleStatus(status)}
-                className={clsx(
-                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                  checked
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-dashed border-border text-muted-foreground hover:border-primary/60",
-                )}
+                className={pillClass(checked)}
               >
                 {getAssetStatusLabel(status, locale)}
               </button>
@@ -214,6 +208,6 @@ export default function AssetFilters({
           })}
         </div>
       </div>
-    </div>
+    </FilterPanel>
   );
 }

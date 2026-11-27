@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import FilterPanel from "@/components/filters/FilterPanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -83,7 +84,7 @@ export default function ApprovalFilters({ locale = "en", status, type }: Props) 
   }, [pathname, router, searchParams]);
 
   return (
-    <div className="rounded-2xl border bg-muted/40 p-4">
+    <FilterPanel locale={locale} filterKeys={["status", "type"]}>
       <div className="flex flex-col gap-4 md:flex-row md:items-end">
         <div className="flex flex-1 flex-col gap-1.5">
           <Label className="text-sm font-medium text-muted-foreground">
@@ -122,21 +123,19 @@ export default function ApprovalFilters({ locale = "en", status, type }: Props) 
         </div>
 
         <div className="flex items-center gap-2">
-          <Button type="button" onClick={applyFilters} className="rounded-xl px-4 py-2 text-sm shadow">
+          <Button type="button" onClick={applyFilters}>
             {isChinese ? "应用筛选" : "Apply"}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={resetFilters}
-            className="rounded-xl px-4 py-2 text-sm"
           >
             {isChinese ? "重置" : "Reset"}
           </Button>
         </div>
       </div>
-
-    </div>
+    </FilterPanel>
   );
 }
 

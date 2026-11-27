@@ -108,7 +108,7 @@ export default function ConsumableDeleteRestoreActions({
       <div className="flex flex-wrap items-center justify-end gap-2">
         <AlertDialog open={restoreOpen} onOpenChange={setRestoreOpen}>
           <AlertDialogTrigger asChild>
-            <Button variant="outline" className="rounded-full">
+            <Button variant="outline">
               {isChinese ? "恢复耗材" : "Restore"}
             </Button>
           </AlertDialogTrigger>
@@ -142,7 +142,7 @@ export default function ConsumableDeleteRestoreActions({
 
         <AlertDialog open={permanentOpen} onOpenChange={setPermanentOpen}>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" className="rounded-full">
+            <Button variant="destructive">
               {isChinese ? "永久删除" : "Delete Forever"}
             </Button>
           </AlertDialogTrigger>
@@ -217,7 +217,7 @@ export default function ConsumableDeleteRestoreActions({
   return (
     <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" className="rounded-full">
+        <Button variant="destructive">
           {isChinese ? "删除耗材" : "Delete"}
         </Button>
       </AlertDialogTrigger>

@@ -280,7 +280,7 @@ export default function ApprovalDetailPageClient(props: {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-2xl border bg-muted/30 p-12">
+      <div className="flex items-center justify-center p-12 rounded-2xl bg-block">
         <Spinner className="h-7 w-7 text-primary" />
       </div>
     );
@@ -288,7 +288,7 @@ export default function ApprovalDetailPageClient(props: {
 
   if (forbidden) {
     return (
-      <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+      <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
         {isChinese ? "当前用户无权查看该审批。" : "You do not have access to this approval."}{" "}
         <button
           className="underline underline-offset-4"
@@ -302,7 +302,7 @@ export default function ApprovalDetailPageClient(props: {
 
   if (errorMessage) {
     return (
-      <div className="rounded-2xl border border-dashed border-destructive/50 bg-destructive/5 p-6 text-sm text-destructive">
+      <div className="p-5 text-sm rounded-2xl bg-danger-soft text-danger-text">
         {errorMessage}
       </div>
     );
@@ -310,7 +310,7 @@ export default function ApprovalDetailPageClient(props: {
 
   if (!approval || !derived) {
     return (
-      <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+      <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
         {isChinese ? "审批不存在或已被删除。" : "Approval not found."}{" "}
         <Link
           href={`/${props.locale}/approvals`}
@@ -355,7 +355,7 @@ export default function ApprovalDetailPageClient(props: {
       />
 
       {approval.externalTodoId && (
-        <section className="rounded-2xl border bg-card/70 p-4 text-sm text-muted-foreground">
+        <section className="p-4 text-sm text-muted-foreground rounded-2xl bg-block">
           <p className="font-semibold">
             {isChinese ? "DooTask 待办" : "DooTask Todo"}
           </p>
@@ -376,7 +376,7 @@ export default function ApprovalDetailPageClient(props: {
       )}
 
       {approval.assetId && (
-        <section className="rounded-2xl border bg-muted/30 p-4 text-sm">
+        <section className="p-4 text-sm rounded-2xl bg-block">
           <p className="text-xs text-muted-foreground">
             {isChinese ? "关联资产" : "Linked Asset"}
           </p>
@@ -397,7 +397,7 @@ export default function ApprovalDetailPageClient(props: {
       )}
 
       {approval.consumableId && (
-        <section className="rounded-2xl border bg-muted/30 p-4 text-sm">
+        <section className="p-4 text-sm rounded-2xl bg-block">
           <p className="text-xs text-muted-foreground">
             {isChinese ? "关联耗材" : "Linked Consumable"}
           </p>
@@ -417,7 +417,7 @@ export default function ApprovalDetailPageClient(props: {
         </section>
       )}
 
-      <section className="rounded-2xl border bg-card/80 p-6">
+      <section className="p-5 rounded-2xl bg-block">
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <p className="text-xs text-muted-foreground">
@@ -523,7 +523,7 @@ export default function ApprovalDetailPageClient(props: {
               <p className="text-xs text-muted-foreground">
                 {isChinese ? "原始元数据" : "Raw Metadata"}
               </p>
-              <pre className="mt-2 rounded-xl bg-muted p-3 text-xs text-muted-foreground">
+              <pre className="mt-2 p-3 text-xs text-muted-foreground rounded-xl bg-fill">
                 {JSON.stringify(derived.metadataSplit.rest, null, 2)}
               </pre>
             </div>

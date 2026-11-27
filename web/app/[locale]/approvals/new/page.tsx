@@ -26,7 +26,7 @@ export default async function NewApprovalPage({
           ? "发起采购审批时可选择：新增资产（审批通过后自动创建待入库资产）或关联到已有资产（不新增资产）。" 
           : "You can choose to create a new asset (auto-created upon approval) or link an existing asset (no new asset record)."}
       />
-      <section className="rounded-2xl border bg-muted/30 p-6">
+      <section className="p-5 rounded-2xl bg-block">
          <NewPurchaseForm 
            locale={locale} 
            categories={categories} 

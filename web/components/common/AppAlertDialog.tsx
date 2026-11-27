@@ -42,7 +42,7 @@ export default function AppAlertDialog({
     variant === "error"
       ? "text-destructive"
       : variant === "warning"
-        ? "text-amber-600 dark:text-amber-400"
+        ? "text-warning-text"
         : "text-primary";
 
   return (

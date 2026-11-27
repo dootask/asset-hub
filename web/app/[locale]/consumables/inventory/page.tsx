@@ -72,7 +72,7 @@ export default async function ConsumableInventoryPage({
       />
 
       {tasks.length === 0 ? (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {isChinese
             ? "还没有盘点任务，点击右上角按钮即可开始。"
             : "No inventory tasks yet. Use the button above to create one."}
@@ -90,7 +90,7 @@ export default async function ConsumableInventoryPage({
               <Link
                 key={task.id}
                 href={`/${locale}/consumables/inventory/${task.id}`}
-                className="rounded-2xl border bg-card/70 p-4 transition hover:border-primary/40"
+                className="p-4 rounded-2xl bg-block transition-colors hover:bg-block-hover"
               >
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

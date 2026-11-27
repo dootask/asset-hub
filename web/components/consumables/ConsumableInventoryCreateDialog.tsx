@@ -99,7 +99,6 @@ export default function ConsumableInventoryCreateDialog({
     <>
       <Button
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-sm"
       >
         <Plus className="h-4 w-4" />
         {isChinese ? "新建盘点任务" : "New Inventory Task"}
@@ -164,7 +163,7 @@ export default function ConsumableInventoryCreateDialog({
               </div>
               <div className="space-y-2">
                 <Label>{isChinese ? "盘点范围" : "Scope filters"}</Label>
-                <div className="rounded-2xl border bg-muted/40 p-3">
+                <div className="rounded-xl bg-fill p-3">
                   {categories.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
                       {isChinese
@@ -176,7 +175,7 @@ export default function ConsumableInventoryCreateDialog({
                       {categories.map((category) => (
                         <label
                           key={category.code}
-                          className="flex items-center gap-2 rounded-xl border border-transparent px-2 py-1 text-sm hover:border-border"
+                          className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors hover:bg-fill-hover"
                         >
                           <Checkbox
                             checked={formState.categories.includes(category.code)}

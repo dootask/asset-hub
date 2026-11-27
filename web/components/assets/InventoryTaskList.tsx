@@ -47,8 +47,8 @@ const DEFAULT_FORM: FormState = {
 
 const STATUS_LABELS: Record<InventoryTaskStatus, { zh: string; en: string; tone: string }> = {
   draft: { zh: "草稿", en: "Draft", tone: "text-muted-foreground" },
-  "in-progress": { zh: "进行中", en: "In Progress", tone: "text-amber-600" },
-  completed: { zh: "已完成", en: "Completed", tone: "text-emerald-600" },
+  "in-progress": { zh: "进行中", en: "In Progress", tone: "text-warning-text" },
+  completed: { zh: "已完成", en: "Completed", tone: "text-primary-text" },
 };
 
 export type InventoryTaskListHandle = {
@@ -169,14 +169,14 @@ const InventoryTaskList = forwardRef<InventoryTaskListHandle, Props>(
     <div className="space-y-6">
       {!hideCreateButton && (
         <div className="flex items-center justify-end">
-          <Button onClick={openCreateDialog} className="rounded-2xl px-4 py-2 text-sm">
+          <Button onClick={openCreateDialog}>
             {isChinese ? "新建盘点任务" : "New Inventory Task"}
           </Button>
         </div>
       )}
 
       {tasks.length === 0 ? (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {isChinese ? "尚未创建任何盘点任务。" : "No inventory tasks yet."}
         </div>
       ) : (
@@ -184,7 +184,7 @@ const InventoryTaskList = forwardRef<InventoryTaskListHandle, Props>(
           {tasks.map((task) => {
             const statusLabel = STATUS_LABELS[task.status];
             return (
-              <div key={task.id} className="flex flex-col gap-3 rounded-2xl border bg-card/70 p-4">
+              <div key={task.id} className="flex flex-col gap-3 p-4 rounded-2xl bg-block">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs text-muted-foreground">{task.id}</p>
@@ -199,7 +199,7 @@ const InventoryTaskList = forwardRef<InventoryTaskListHandle, Props>(
                     {task.description}
                   </p>
                 )}
-                <div className="rounded-2xl border border-dashed bg-muted/20 p-3 text-xs text-muted-foreground">
+                <div className="p-3 text-xs text-muted-foreground rounded-xl bg-fill">
                   <p>{filterSummary(task)}</p>
                   {task.owner && (
                     <p className="mt-1">
@@ -210,7 +210,7 @@ const InventoryTaskList = forwardRef<InventoryTaskListHandle, Props>(
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/${locale}/assets/inventory/${task.id}`}
-                    className="inline-flex rounded-2xl border px-3 py-1 text-sm text-muted-foreground hover:text-foreground"
+                    className="inline-flex h-7 items-center justify-center whitespace-nowrap rounded-md bg-fill-button px-3 text-sm font-medium text-foreground transition-colors hover:bg-fill-button-hover pointer-coarse:h-9"
                   >
                     {isChinese ? "查看详情" : "View Details"}
                   </Link>
@@ -314,7 +314,7 @@ const InventoryTaskList = forwardRef<InventoryTaskListHandle, Props>(
               <div className="space-y-2">
                 <Label>{isChinese ? "过滤条件" : "Filters"}</Label>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-2xl border bg-muted/30 p-3">
+                  <div className="p-3 rounded-2xl bg-block">
                     <p className="text-xs text-muted-foreground">
                       {isChinese ? "按状态筛选" : "Filter by status"}
                     </p>

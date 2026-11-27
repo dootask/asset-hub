@@ -44,7 +44,7 @@ export default function ConsumableCategoriesClient({
           <button
             type="button"
             onClick={() => tableRef.current?.openCreateDialog()}
-            className="inline-flex items-center justify-center rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition hover:bg-primary/90"
+            className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-primary text-primary-foreground hover:bg-brand-hover"
           >
             {isChinese ? "新增类别" : "New Category"}
           </button>

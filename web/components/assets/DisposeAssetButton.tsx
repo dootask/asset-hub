@@ -89,7 +89,7 @@ export default function DisposeAssetButton({ assetId, locale }: Props) {
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" className="rounded-full">
+        <Button variant="outline">
           {locale === "zh" ? "报废资产" : "Dispose"}
         </Button>
       </AlertDialogTrigger>

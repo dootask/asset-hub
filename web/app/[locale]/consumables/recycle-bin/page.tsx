@@ -171,7 +171,7 @@ export default function ConsumableRecycleBinPage({
   return (
     <AdminOnly
       fallback={
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {isChinese ? "仅系统管理员可访问回收站。" : "Admins only."}
         </div>
       }
@@ -204,7 +204,7 @@ export default function ConsumableRecycleBinPage({
           actions={
             <Link
               href={withLocale("/consumables/list")}
-              className="inline-flex items-center justify-center rounded-2xl border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
             >
               {isChinese ? "返回列表" : "Back to list"}
             </Link>
@@ -214,101 +214,142 @@ export default function ConsumableRecycleBinPage({
         <ConsumableFilters locale={locale} categories={categories} companies={companies} />
 
         {errorMessage ? (
-          <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-destructive">
+          <div className="p-12 text-center text-sm rounded-2xl bg-danger-soft text-danger-text">
             {errorMessage}
           </div>
         ) : loading ? (
-          <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+          <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
             {isChinese ? "加载中..." : "Loading..."}
           </div>
         ) : consumables.length === 0 ? (
-          <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+          <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
             {isChinese
               ? "回收站暂无耗材。"
               : "No deleted consumables in the recycle bin."}
           </div>
         ) : (
-          <section className="overflow-hidden rounded-2xl border bg-card">
-            <Table className="text-sm">
-              <TableHeader className="bg-muted/50">
-                <TableRow className="text-left text-xs uppercase tracking-wide text-muted-foreground hover:bg-transparent">
-                  <TableHead className="px-4 py-3 w-[220px]">
-                    {isChinese ? "耗材名称" : "Consumable"}
-                  </TableHead>
-                  <TableHead className="px-4 py-3">{isChinese ? "类别" : "Category"}</TableHead>
-                  <TableHead className="px-4 py-3">{isChinese ? "库存" : "Quantity"}</TableHead>
-                  <TableHead className="px-4 py-3">{isChinese ? "所属公司" : "Company"}</TableHead>
-                  <TableHead className="px-4 py-3">{isChinese ? "状态" : "Status"}</TableHead>
-                  <TableHead className="px-4 py-3">{isChinese ? "删除时间" : "Deleted At"}</TableHead>
-                  <TableHead className="px-4 py-3">{isChinese ? "删除原因" : "Reason"}</TableHead>
-                  <TableHead className="px-4 py-3 text-right">
-                    {isChinese ? "操作" : "Actions"}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {consumables.map((consumable) => (
-                  <TableRow key={consumable.id}>
-                    <TableCell className="px-4 py-3 whitespace-normal w-[220px]">
-                      <Link
-                        href={withLocale(`/consumables/${consumable.id}`)}
-                        className="font-medium text-primary hover:underline line-clamp-2 wrap-break-word"
-                        title={consumable.name}
-                      >
-                        {consumable.name}
-                      </Link>
-                      <div className="text-xs text-muted-foreground">
-                        {stripDeletedSuffix(consumable.consumableNo) || consumable.id}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      {categoryMap.get(consumable.category) ?? consumable.category}
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      {consumable.quantity} {consumable.unit}
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      {consumable.companyCode
-                        ? companyMap.get(consumable.companyCode) ?? consumable.companyCode
-                        : isChinese
-                          ? "未指定"
-                          : "Unassigned"}
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <span className="rounded-full bg-muted px-2 py-1 text-xs font-medium">
-                        {getConsumableStatusLabel(consumable.status, locale)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      {consumable.deletedAt
-                        ? new Date(consumable.deletedAt).toLocaleString(
-                            locale === "zh" ? "zh-CN" : "en-US",
-                          )
-                        : "-"}
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <span className="line-clamp-2 text-sm text-muted-foreground">
-                        {consumable.deleteReason || "-"}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right">
-                      <ConsumableDeleteRestoreActions
-                        consumableId={consumable.id}
-                        locale={locale}
-                        isDeleted
-                        redirectOnDelete={false}
-                        onActionComplete={() => setRefreshKey((key) => key + 1)}
-                      />
-                    </TableCell>
+          <>
+            {/* 手机上是卡片列表，电脑上是表格 */}
+            <ul className="space-y-2 md:hidden">
+              {consumables.map((consumable) => (
+                <li key={consumable.id} className="rounded-2xl bg-block p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link
+                      href={withLocale(`/consumables/${consumable.id}`)}
+                      className="line-clamp-2 font-medium wrap-break-word hover:underline"
+                    >
+                      {consumable.name}
+                    </Link>
+                    <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-xs font-medium">
+                      {getConsumableStatusLabel(consumable.status, locale)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-text-3">
+                    {stripDeletedSuffix(consumable.consumableNo) || consumable.id} ·{" "}
+                    {categoryMap.get(consumable.category) ?? consumable.category} · {consumable.quantity}{" "}
+                    {consumable.unit}
+                  </p>
+                  <p className="mt-2 text-xs text-text-2">
+                    {isChinese ? "删除于 " : "Deleted "}
+                    {consumable.deletedAt
+                      ? new Date(consumable.deletedAt).toLocaleString(locale === "zh" ? "zh-CN" : "en-US")
+                      : "-"}
+                    {consumable.deleteReason ? ` · ${consumable.deleteReason}` : ""}
+                  </p>
+                  <div className="mt-3 flex justify-end">
+                    <ConsumableDeleteRestoreActions
+                      consumableId={consumable.id}
+                      locale={locale}
+                      isDeleted
+                      redirectOnDelete={false}
+                      onActionComplete={() => setRefreshKey((key) => key + 1)}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <section className="overflow-hidden rounded-2xl bg-block max-md:hidden">
+              <Table className="text-sm">
+                <TableHeader className="bg-muted/50">
+                  <TableRow className="text-left text-xs uppercase tracking-wide text-muted-foreground hover:bg-transparent">
+                    <TableHead className="px-4 py-3 w-[220px]">
+                      {isChinese ? "耗材名称" : "Consumable"}
+                    </TableHead>
+                    <TableHead className="px-4 py-3">{isChinese ? "类别" : "Category"}</TableHead>
+                    <TableHead className="px-4 py-3">{isChinese ? "库存" : "Quantity"}</TableHead>
+                    <TableHead className="px-4 py-3">{isChinese ? "所属公司" : "Company"}</TableHead>
+                    <TableHead className="px-4 py-3">{isChinese ? "状态" : "Status"}</TableHead>
+                    <TableHead className="px-4 py-3">{isChinese ? "删除时间" : "Deleted At"}</TableHead>
+                    <TableHead className="px-4 py-3">{isChinese ? "删除原因" : "Reason"}</TableHead>
+                    <TableHead className="px-4 py-3 text-right">
+                      {isChinese ? "操作" : "Actions"}
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </section>
+                </TableHeader>
+                <TableBody>
+                  {consumables.map((consumable) => (
+                    <TableRow key={consumable.id}>
+                      <TableCell className="px-4 py-3 whitespace-normal w-[220px]">
+                        <Link
+                          href={withLocale(`/consumables/${consumable.id}`)}
+                          className="font-medium text-primary hover:underline line-clamp-2 wrap-break-word"
+                          title={consumable.name}
+                        >
+                          {consumable.name}
+                        </Link>
+                        <div className="text-xs text-muted-foreground">
+                          {stripDeletedSuffix(consumable.consumableNo) || consumable.id}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        {categoryMap.get(consumable.category) ?? consumable.category}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        {consumable.quantity} {consumable.unit}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        {consumable.companyCode
+                          ? companyMap.get(consumable.companyCode) ?? consumable.companyCode
+                          : isChinese
+                            ? "未指定"
+                            : "Unassigned"}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <span className="rounded-full bg-muted px-2 py-1 text-xs font-medium">
+                          {getConsumableStatusLabel(consumable.status, locale)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        {consumable.deletedAt
+                          ? new Date(consumable.deletedAt).toLocaleString(
+                              locale === "zh" ? "zh-CN" : "en-US",
+                            )
+                          : "-"}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <span className="line-clamp-2 text-sm text-muted-foreground">
+                          {consumable.deleteReason || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right">
+                        <ConsumableDeleteRestoreActions
+                          consumableId={consumable.id}
+                          locale={locale}
+                          isDeleted
+                          redirectOnDelete={false}
+                          onActionComplete={() => setRefreshKey((key) => key + 1)}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </section>
+          </>
         )}
 
         {consumables.length > 0 && !errorMessage && (
-          <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 p-4 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between rounded-2xl bg-block">
             <p className="shrink-0">
               {isChinese ? `共 ${meta.total} 条记录` : `${meta.total} records total`}
             </p>

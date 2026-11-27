@@ -3,23 +3,36 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import clsx from "clsx";
 import { useTranslations } from "next-intl";
-import { getSafeArea, onSafeAreaChange } from "@dootask/tools";
+import {
+  Boxes,
+  ChevronLeft,
+  ClipboardCheck,
+  HelpCircle,
+  LayoutDashboard,
+  Menu,
+  Package,
+  Settings,
+  X,
+} from "lucide-react";
 import { hosted } from "@/lib/dootask";
+import { useBackLayer } from "@/lib/back-intercept";
+import { cn } from "@/lib/utils";
 import DooTaskBridge from "@/components/providers/DooTaskBridge";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { MobileTitleContext, type MobileTitle } from "@/components/layout/mobile-title";
 import { usePermissions } from "@/components/providers/PermissionProvider";
 
 const BASE_PATH = "/apps/asset-hub";
 
 const NAV_ITEMS = [
-  { href: "/", match: "/", key: "dashboard" },
-  { href: "/approvals", match: "/approvals", key: "approvals" },
-  { href: "/assets", match: "/assets", key: "assets" },
-  { href: "/consumables", match: "/consumables", key: "consumables" },
-  { href: "/system", match: "/system", key: "system" },
-  { href: "/help", match: "/help", key: "help" },
+  { href: "/", key: "dashboard", icon: LayoutDashboard },
+  { href: "/approvals", key: "approvals", icon: ClipboardCheck },
+  { href: "/assets", key: "assets", icon: Package },
+  { href: "/consumables", key: "consumables", icon: Boxes },
+  { href: "/system", key: "system", icon: Settings },
+  { href: "/help", key: "help", icon: HelpCircle },
 ] as const;
 
 type Props = {
@@ -27,18 +40,27 @@ type Props = {
   locale: string;
 };
 
-export default function AppShell({
-  children,
-  locale,
-}: Props) {
+/** 提示页（不在 DooTask 里、游客）：居中的色块 */
+function Notice({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="flex min-h-dvh items-center justify-center px-6">
+      <div className="max-w-md rounded-2xl bg-block p-6 text-center">
+        <p className="text-xs uppercase tracking-[0.2em] text-text-3">Asset Hub</p>
+        <h1 className="mt-3 text-xl font-semibold">{title}</h1>
+        <p className="mt-2 text-sm text-text-2">{description}</p>
+      </div>
+    </div>
+  );
+}
+
+export default function AppShell({ children, locale }: Props) {
   const pathname = usePathname() || "/";
   const tNav = useTranslations("Nav");
   const { user: sessionUser, userReady, isAdmin } = usePermissions();
   const [isMicroEnv, setIsMicroEnv] = useState<boolean | null>(null);
-  const [safeArea, setSafeArea] = useState<{ top: number; bottom: number }>({
-    top: 0,
-    bottom: 0,
-  });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileTitle, setMobileTitle] = useState<MobileTitle | null>(null);
+  const isChinese = locale === "zh";
   const pathWithoutBase = pathname.startsWith(BASE_PATH)
     ? pathname.slice(BASE_PATH.length) || "/"
     : pathname;
@@ -52,233 +74,174 @@ export default function AppShell({
 
   const navItems = useMemo(
     () =>
-      NAV_ITEMS.map((item: { href: string; match: string; key: string }) => ({
+      NAV_ITEMS.filter((item) => item.key !== "system" || isAdmin).map((item) => ({
         ...item,
         label: tNav(item.key),
+        active:
+          item.href === "/"
+            ? normalizedPathname === "/"
+            : normalizedPathname.startsWith(item.href),
       })),
-    [tNav],
+    [tNav, isAdmin, normalizedPathname],
   );
+  const pageTitle = mobileTitle?.title ?? navItems.find((item) => item.active)?.label;
+  const backHref = mobileTitle?.backHref;
+
+  // 手机上菜单开着时，返回键、侧滑、Esc 先关菜单
+  useBackLayer(menuOpen, () => setMenuOpen(false));
+
+  // 变宽到电脑布局时收起手机菜单
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 48rem)");
+    const onChange = () => {
+      if (query.matches) setMenuOpen(false);
+    };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
-    document.documentElement.lang = locale === "zh" ? "zh-CN" : "en-US";
-  }, [locale]);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !isMicroEnv) return;
-    let cancelled = false;
-    const apply = (area: { top: number; bottom: number }) => {
-      if (!cancelled) setSafeArea({ top: area.top, bottom: area.bottom });
-    };
-    getSafeArea().then(apply).catch(() => undefined);
-    const off = onSafeAreaChange(apply);
-    return () => {
-      cancelled = true;
-      off();
-    };
-  }, [isMicroEnv]);
-
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    const rootStyle = document.documentElement.style;
-    rootStyle.setProperty("--safe-area-top", `${safeArea.top}px`);
-    rootStyle.setProperty("--safe-area-bottom", `${safeArea.bottom}px`);
-    return () => {
-      rootStyle.removeProperty("--safe-area-top");
-      rootStyle.removeProperty("--safe-area-bottom");
-    };
-  }, [safeArea.top, safeArea.bottom]);
+    document.documentElement.lang = isChinese ? "zh-CN" : "en-US";
+  }, [isChinese]);
 
   useEffect(() => {
     let cancelled = false;
-    async function checkMicroEnv() {
-      try {
-        const micro = await hosted();
-        if (!cancelled) {
-          setIsMicroEnv(micro);
-        }
-      } catch {
-        if (!cancelled) {
-          setIsMicroEnv(false);
-        }
-      }
-    }
-    checkMicroEnv();
+    hosted()
+      .catch(() => false)
+      .then((micro) => {
+        if (!cancelled) setIsMicroEnv(micro);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const showSystemNav = isAdmin;
-
-  const visibleNavItems = navItems.filter(
-    (item) => item.key !== "system" || showSystemNav,
-  );
-
-  const loadingEnv = isMicroEnv === null;
-  const isGuest = userReady && !sessionUser;
-  const waitingUserReady = isMicroEnv === true && !userReady;
-
   const bridge = <DooTaskBridge locale={locale} />;
 
-  if (loadingEnv || waitingUserReady) {
+  if (isMicroEnv === null || (isMicroEnv && !userReady)) {
     return (
       <>
         {bridge}
-        <div className="flex min-h-screen items-center justify-center bg-background px-6">
+        <div className="flex min-h-dvh items-center justify-center px-6">
           <Spinner className="h-8 w-8 text-primary" />
         </div>
       </>
     );
   }
 
-  if (!loadingEnv && isMicroEnv === false) {
+  if (!isMicroEnv) {
     return (
       <>
         {bridge}
-        <div className="flex min-h-screen items-center justify-center bg-background px-6">
-          <div className="max-w-md rounded-3xl border bg-card p-6 text-center shadow-sm">
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              Asset Hub
-            </p>
-            <h1 className="mt-3 text-xl font-semibold">
-              {locale === "zh"
-                ? "请在 DooTask 插件环境中打开"
-                : "Open inside DooTask plugin"}
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {locale === "zh"
-                ? "当前访问方式未检测到 DooTask 宿主环境。请从 DooTask 应用中心打开 Asset Hub 插件。"
-                : "This app is intended to run as a DooTask plugin. Please launch Asset Hub from the DooTask app center."}
-            </p>
-          </div>
-        </div>
+        <Notice
+          title={isChinese ? "请在 DooTask 插件环境中打开" : "Open inside DooTask plugin"}
+          description={
+            isChinese
+              ? "当前访问方式未检测到 DooTask 宿主环境。请从 DooTask 应用中心打开 Asset Hub 插件。"
+              : "This app is intended to run as a DooTask plugin. Please launch Asset Hub from the DooTask app center."
+          }
+        />
       </>
     );
   }
 
-  if (!loadingEnv && isMicroEnv && isGuest) {
+  if (!sessionUser) {
     return (
       <>
         {bridge}
-        <div className="flex min-h-screen items-center justify-center bg-background px-6">
-          <div className="max-w-md rounded-3xl border bg-card p-6 text-center shadow-sm">
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              Asset Hub
-            </p>
-            <h1 className="mt-3 text-xl font-semibold">
-              {locale === "zh"
-                ? "禁止游客访问"
-                : "Guest access is not allowed"}
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {locale === "zh"
-                ? "未检测到有效的用户信息。请确认已登录 DooTask 后，通过插件入口重新访问 Asset Hub。"
-                : "No valid user context is available. Please ensure you are logged in to DooTask and reopen Asset Hub from the plugin entry."}
-            </p>
-          </div>
-        </div>
+        <Notice
+          title={isChinese ? "禁止游客访问" : "Guest access is not allowed"}
+          description={
+            isChinese
+              ? "未检测到有效的用户信息。请确认已登录 DooTask 后，通过插件入口重新访问 Asset Hub。"
+              : "No valid user context is available. Please ensure you are logged in to DooTask and reopen Asset Hub from the plugin entry."
+          }
+        />
       </>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background transition-colors">
+    <MobileTitleContext.Provider value={setMobileTitle}>
       {bridge}
-      <div
-        className="mx-auto flex min-h-screen w-full gap-6 px-6 pt-[calc(1.5rem+var(--safe-area-top,0px))] pb-[calc(1.5rem+var(--safe-area-bottom,0px))]"
-      >
-        <aside
-          className="hidden w-60 shrink-0 flex-col rounded-3xl border bg-card/60 p-5 shadow-sm lg:flex lg:sticky lg:top-[calc(1.5rem+var(--safe-area-top,0px))] lg:max-h-[calc(100vh-3rem-var(--safe-area-top,0px)-var(--safe-area-bottom,0px))] lg:overflow-y-auto"
-        >
-          <div className="mb-6">
-            <p className="text-xs text-muted-foreground">
-              {locale === "zh" ? "快速导航" : "Navigation"}
-            </p>
-          </div>
-          <nav className="flex flex-1 flex-col gap-2">
-            {visibleNavItems.map((item) => {
-              const matchPath = item.match ?? item.href;
-              const active =
-                normalizedPathname === item.href ||
-                (item.match &&
-                  item.match !== "/" &&
-                  normalizedPathname.startsWith(matchPath));
+      <div className="flex min-h-dvh">
+        {menuOpen && (
+          <div className="fixed inset-0 z-40 bg-mask md:hidden" onClick={() => setMenuOpen(false)} />
+        )}
 
-              return (
-                <Link
-                  key={item.href}
-                  href={`/${locale}${item.href}`}
-                  className={clsx(
-                    "rounded-2xl px-4 py-3 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-muted",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-          {sessionUser && (
-            <div className="mt-6 rounded-2xl border border-dashed px-4 py-2.5 text-xs text-muted-foreground">
-              <p className="mt-1 text-sm font-medium text-foreground">
-                {sessionUser.nickname ?? sessionUser.id}
-              </p>
-              {sessionUser.email && (
-                <p className="text-xs text-muted-foreground">{sessionUser.email}</p>
-              )}
-            </div>
+        {/* 侧栏：电脑上不加底色，应用名和胶囊同一条中线；手机上是滑出的菜单 */}
+        <aside
+          className={cn(
+            "fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-block pt-[var(--safe-area-top)] pb-[var(--safe-area-bottom)] transition-transform duration-300 ease-in-out md:sticky md:top-0 md:z-auto md:h-dvh md:w-56 md:shrink-0 md:translate-x-0 md:bg-transparent md:pt-0",
+            // 收起时不带投影，否则左边缘会露出一条阴影
+            menuOpen ? "translate-x-0 shadow-overlay md:shadow-none" : "-translate-x-full",
           )}
+        >
+          <div className="flex shrink-0 items-start justify-between py-4 pr-2 pl-6 md:mt-[var(--capsule-top)] md:h-[var(--capsule-height)] md:items-center md:p-0 md:px-6">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h1 className="text-lg leading-8 font-semibold md:text-base">
+                {isChinese ? "资产管理" : "Asset Hub"}
+              </h1>
+              <div className="truncate text-sm text-text-2 md:hidden">
+                {sessionUser.nickname ?? sessionUser.id}
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setMenuOpen(false)}
+              className="md:hidden"
+              aria-label={isChinese ? "关闭" : "Close"}
+            >
+              <X className="text-text-2" />
+            </Button>
+          </div>
+          <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-1 md:pt-5">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={`/${locale}${item.href}`}
+                onClick={() => setMenuOpen(false)}
+                className={cn(
+                  "flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors pointer-coarse:h-11",
+                  item.active
+                    ? "bg-fill font-medium text-foreground"
+                    : "text-text-2 hover:bg-fill-hover",
+                )}
+              >
+                <item.icon className={cn("size-4", item.active && "text-primary-text")} />
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </aside>
 
-        <div className="flex flex-1 flex-col gap-5 min-w-0">
-          <header className="rounded-3xl border bg-card px-6 py-5 shadow-sm">
-            <div className="flex flex-col gap-1">
-              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Asset Hub
-              </p>
-              <h1 className="text-2xl font-semibold">
-                {locale === "zh" ? "资产管理插件" : "Asset Management Plugin"}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {locale === "zh"
-                  ? "覆盖资产全生命周期的 DooTask 插件"
-                  : "A DooTask plugin for asset lifecycle management"}
-              </p>
-            </div>
-            <nav className="mt-4 flex flex-wrap gap-2 lg:hidden">
-            {visibleNavItems.map((item) => {
-                const matchPath = item.match ?? item.href;
-                const active =
-                  normalizedPathname === item.href ||
-                  (item.match &&
-                    item.match !== "/" &&
-                    normalizedPathname.startsWith(matchPath));
-
-                return (
-                  <Link
-                    key={`mobile-${item.href}`}
-                    href={`/${locale}${item.href}`}
-                    className={clsx(
-                      "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {item.label}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* 手机顶栏：当前页名（正文不再重复），和胶囊同一条中线，上下留空一致，右边让开胶囊；二级页左边是返回 */}
+          <header className="shrink-0 pt-[var(--capsule-top)] pb-[calc(var(--capsule-top)-var(--safe-area-top))] md:hidden">
+            <div className="app-header-bar flex min-h-[var(--capsule-height)] items-center gap-1">
+              {backHref ? (
+                <Button variant="ghost" size="icon" asChild aria-label={isChinese ? "返回" : "Back"}>
+                  <Link href={backHref}>
+                    <ChevronLeft className="size-6 text-text-2" />
                   </Link>
-                );
-              })}
-            </nav>
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setMenuOpen(true)}
+                  aria-label={isChinese ? "菜单" : "Menu"}
+                >
+                  <Menu className="size-5 text-text-2" />
+                </Button>
+              )}
+              <h1 className="truncate text-base font-semibold">{pageTitle}</h1>
+            </div>
           </header>
-
-          <main className="flex-1 rounded-3xl border bg-card p-6 shadow-sm">
-            {children}
-          </main>
+          <main className="app-main flex-1">{children}</main>
         </div>
       </div>
-    </div>
+    </MobileTitleContext.Provider>
   );
 }

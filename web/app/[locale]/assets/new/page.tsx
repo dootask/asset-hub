@@ -40,7 +40,7 @@ export default async function AssetCreatePage({
         }
       />
 
-      <section className="rounded-2xl border bg-muted/30 p-6">
+      <section className="p-5 rounded-2xl bg-block">
         <NewAssetForm locale={locale} categories={categories} companies={companies} />
       </section>
     </div>

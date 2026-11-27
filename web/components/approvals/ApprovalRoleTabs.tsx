@@ -2,8 +2,8 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import clsx from "clsx";
 import { getUserInfo } from "@dootask/tools";
+import { segmentClass, segmentListClass } from "@/components/ui/controls";
 import { useAppFeedback } from "@/components/providers/feedback-provider";
 import { extractApiErrorMessage } from "@/lib/utils/api-error";
 
@@ -96,35 +96,28 @@ export default function ApprovalRoleTabs({ locale = "en" }: Props) {
   );
 
   return (
-    <div className="space-y-2 rounded-2xl border bg-muted/30 p-3">
-      <div className="flex flex-wrap gap-2">
-        {ROLE_OPTIONS.map((option) => {
-          const active = currentRole === option.value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              className={clsx(
-                "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-                active
-                  ? "bg-primary/90 text-primary-foreground shadow"
-                  : "bg-background/70 text-muted-foreground hover:text-foreground",
-              )}
-              aria-pressed={active}
-              onClick={() => void handleSelect(option.value)}
-              data-testid={`approval-role-${option.value}`}
-            >
-              {loadingRole === option.value
-                ? isChinese
-                  ? "处理中..."
-                  : "Loading..."
-                : isChinese
-                  ? option.labelZh
-                  : option.labelEn}
-            </button>
-          );
-        })}
-      </div>
+    <div className={segmentListClass}>
+      {ROLE_OPTIONS.map((option) => {
+        const active = currentRole === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            className={segmentClass(active)}
+            aria-pressed={active}
+            onClick={() => void handleSelect(option.value)}
+            data-testid={`approval-role-${option.value}`}
+          >
+            {loadingRole === option.value
+              ? isChinese
+                ? "处理中..."
+                : "Loading..."
+              : isChinese
+                ? option.labelZh
+                : option.labelEn}
+          </button>
+        );
+      })}
     </div>
   );
 }

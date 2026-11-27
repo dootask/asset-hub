@@ -68,7 +68,6 @@ export default function RoleManagementClient({
         actions={
           <Button
             onClick={() => tableRef.current?.openCreateDialog()}
-            className="rounded-2xl px-4 py-2 text-sm"
           >
             {isChinese ? "新增角色" : "New Role"}
           </Button>

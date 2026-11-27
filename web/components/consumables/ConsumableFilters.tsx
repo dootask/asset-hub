@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import FilterPanel from "@/components/filters/FilterPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -21,7 +22,11 @@ interface Props {
   companies: Company[];
 }
 
-export default function ConsumableFilters({ locale, categories, companies }: Props) {
+export default function ConsumableFilters({
+  locale,
+  categories,
+  companies,
+}: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isChinese = locale === "zh";
@@ -54,123 +59,135 @@ export default function ConsumableFilters({ locale, categories, companies }: Pro
   };
 
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-end rounded-2xl border bg-muted/20 p-4">
-      <div className="flex flex-1 flex-col gap-1.5">
-        <p className="text-xs font-medium text-muted-foreground">
-          {isChinese ? "关键词" : "Keyword"}
-        </p>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            const formData = new FormData(event.currentTarget);
-            applyFilters({ search: formData.get("search") as string });
-          }}
-        >
-          <Input
-            name="search"
-            defaultValue={currentSearch}
-            placeholder={isChinese ? "耗材名称、保管人或位置" : "Name, keeper, location"}
-          />
-        </form>
-      </div>
-      <div className="flex flex-1 flex-col gap-1.5">
-        <p className="text-xs font-medium text-muted-foreground">
-          {isChinese ? "状态" : "Status"}
-        </p>
-        <Select
-          value={currentStatus}
-          onValueChange={(value) =>
-            applyFilters({
-              status: value === "all" ? undefined : value,
-            })
-          }
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={isChinese ? "全部状态" : "All statuses"} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">
-              {isChinese ? "全部状态" : "All statuses"}
-            </SelectItem>
-            {statusOptions.map((option) => (
-              <SelectItem value={option.value} key={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+    <FilterPanel
+      locale={locale}
+      filterKeys={["search", "status", "category", "company"]}
+    >
+      <div className="flex flex-col gap-4 md:flex-row md:items-end">
         <div className="flex flex-1 flex-col gap-1.5">
-        <p className="text-xs font-medium text-muted-foreground">
-          {isChinese ? "类别" : "Category"}
-        </p>
-        <Select
-          value={currentCategory}
-          onValueChange={(value) =>
-            applyFilters({
-              category: value === "all" ? undefined : value,
-            })
-          }
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={isChinese ? "全部类别" : "All categories"} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">
-              {isChinese ? "全部类别" : "All categories"}
-            </SelectItem>
-            {categories.map((category) => (
-              <SelectItem value={category.code} key={category.id}>
-                {isChinese ? category.labelZh : category.labelEn}
+          <p className="text-sm font-medium text-muted-foreground">
+            {isChinese ? "关键词" : "Keyword"}
+          </p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const formData = new FormData(event.currentTarget);
+              applyFilters({ search: formData.get("search") as string });
+            }}
+          >
+            <Input
+              name="search"
+              defaultValue={currentSearch}
+              placeholder={
+                isChinese ? "耗材名称、保管人或位置" : "Name, keeper, location"
+              }
+            />
+          </form>
+        </div>
+        <div className="flex flex-1 flex-col gap-1.5">
+          <p className="text-sm font-medium text-muted-foreground">
+            {isChinese ? "状态" : "Status"}
+          </p>
+          <Select
+            value={currentStatus}
+            onValueChange={(value) =>
+              applyFilters({
+                status: value === "all" ? undefined : value,
+              })
+            }
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue
+                placeholder={isChinese ? "全部状态" : "All statuses"}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {isChinese ? "全部状态" : "All statuses"}
               </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex flex-1 flex-col gap-1.5">
-        <p className="text-xs font-medium text-muted-foreground">
-          {isChinese ? "所属公司" : "Company"}
-        </p>
-        <Select
-          value={currentCompany ?? "all"}
-          onValueChange={(value) =>
-            applyFilters({
-              company: value === "all" ? undefined : value,
-            })
-          }
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={isChinese ? "全部公司" : "All companies"} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">
-              {isChinese ? "全部公司" : "All companies"}
-            </SelectItem>
-            {companies.map((company) => (
-              <SelectItem value={company.code} key={company.id}>
-                {company.name}
+              {statusOptions.map((option) => (
+                <SelectItem value={option.value} key={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-1 flex-col gap-1.5">
+          <p className="text-sm font-medium text-muted-foreground">
+            {isChinese ? "类别" : "Category"}
+          </p>
+          <Select
+            value={currentCategory}
+            onValueChange={(value) =>
+              applyFilters({
+                category: value === "all" ? undefined : value,
+              })
+            }
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue
+                placeholder={isChinese ? "全部类别" : "All categories"}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {isChinese ? "全部类别" : "All categories"}
               </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+              {categories.map((category) => (
+                <SelectItem value={category.code} key={category.id}>
+                  {isChinese ? category.labelZh : category.labelEn}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-1 flex-col gap-1.5">
+          <p className="text-sm font-medium text-muted-foreground">
+            {isChinese ? "所属公司" : "Company"}
+          </p>
+          <Select
+            value={currentCompany ?? "all"}
+            onValueChange={(value) =>
+              applyFilters({
+                company: value === "all" ? undefined : value,
+              })
+            }
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue
+                placeholder={isChinese ? "全部公司" : "All companies"}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {isChinese ? "全部公司" : "All companies"}
+              </SelectItem>
+              {companies.map((company) => (
+                <SelectItem value={company.code} key={company.id}>
+                  {company.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              applyFilters({
+                search: undefined,
+                status: undefined,
+                category: undefined,
+                company: undefined,
+              })
+            }
+          >
+            {isChinese ? "重置筛选" : "Reset"}
+          </Button>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            applyFilters({
-              search: undefined,
-              status: undefined,
-              category: undefined,
-              company: undefined,
-            })
-          }
-        >
-          {isChinese ? "重置筛选" : "Reset"}
-        </Button>
-      </div>
-    </div>
+    </FilterPanel>
   );
 }
-

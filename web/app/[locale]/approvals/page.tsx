@@ -198,14 +198,14 @@ export default function ApprovalsPage({ params }: PageProps) {
           <div className="flex items-center gap-2">
             <Link
               href={`/${locale}/approvals/new`}
-              className="inline-flex items-center justify-center rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-primary text-primary-foreground hover:bg-brand-hover"
             >
               {isChinese ? "发起采购" : "New Purchase"}
             </Link>
             <button
               type="button"
               onClick={handleDownloadExport}
-              className="inline-flex items-center justify-center rounded-2xl border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
             >
               {isChinese ? "导出 XLSX" : "Export XLSX"}
             </button>
@@ -218,84 +218,116 @@ export default function ApprovalsPage({ params }: PageProps) {
       <ApprovalFilters locale={locale} status={statusFilter ?? undefined} type={typeFilter ?? undefined} />
 
       {errorMessage ? (
-        <div className="rounded-2xl border border-dashed border-destructive/50 bg-destructive/5 p-6 text-sm text-destructive">
+        <div className="p-5 text-sm rounded-2xl bg-danger-soft text-danger-text">
           {errorMessage}
         </div>
       ) : loading ? (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {isChinese ? "加载中..." : "Loading..."}
         </div>
       ) : (
-      <section className="overflow-hidden rounded-2xl border bg-card">
-        <Table className="text-sm">
-          <TableHeader className="bg-muted/50">
-            <TableRow className="text-left text-xs uppercase tracking-wide text-muted-foreground hover:bg-transparent">
-              <TableHead className="px-4 py-3 w-[260px] md:w-[360px]">
-                {isChinese ? "标题" : "Title"}
-              </TableHead>
-              <TableHead className="px-4 py-3">{isChinese ? "类型" : "Type"}</TableHead>
-              <TableHead className="px-4 py-3">{isChinese ? "状态" : "Status"}</TableHead>
-              <TableHead className="px-4 py-3">{isChinese ? "操作概要" : "Summary"}</TableHead>
-              <TableHead className="px-4 py-3">{isChinese ? "申请人" : "Applicant"}</TableHead>
-              <TableHead className="px-4 py-3">{isChinese ? "审批人" : "Approver"}</TableHead>
-              <TableHead className="px-4 py-3">{isChinese ? "更新时间" : "Updated"}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {approvals.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={7}
-                  className="px-4 py-10 text-center text-sm text-muted-foreground whitespace-normal"
+      <>
+        {/* 手机上是卡片列表，电脑上是表格 */}
+        <ul className="space-y-2 md:hidden">
+          {approvals.length === 0 ? (
+            <li className="rounded-2xl bg-block p-12 text-center text-sm text-text-3">
+              {isChinese ? "暂无审批记录" : "No approvals yet"}
+            </li>
+          ) : (
+            approvals.map((approval) => (
+              <li key={approval.id}>
+                <Link
+                  href={`/${locale}/approvals/${approval.id}`}
+                  className="block rounded-2xl bg-block p-4 transition-colors hover:bg-block-hover"
                 >
-                  {isChinese ? "暂无审批记录" : "No approvals yet"}
-                </TableCell>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="line-clamp-2 font-medium wrap-break-word">{approval.title}</p>
+                    <ApprovalStatusBadge status={approval.status} locale={locale} />
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xs text-text-2 wrap-break-word">
+                    {buildOperationSummary(approval, locale)}
+                  </p>
+                  <p className="mt-2 text-xs text-text-3">
+                    {typeLabelMap[approval.type] ?? approval.type} ·{" "}
+                    {approval.applicantName ?? approval.applicantId ?? "-"} ·{" "}
+                    {new Date(approval.updatedAt).toLocaleString()}
+                  </p>
+                </Link>
+              </li>
+            ))
+          )}
+        </ul>
+        <section className="overflow-hidden rounded-2xl bg-block max-md:hidden">
+          <Table className="text-sm">
+            <TableHeader className="bg-muted/50">
+              <TableRow className="text-left text-xs uppercase tracking-wide text-muted-foreground hover:bg-transparent">
+                <TableHead className="px-4 py-3 w-[260px] md:w-[360px]">
+                  {isChinese ? "标题" : "Title"}
+                </TableHead>
+                <TableHead className="px-4 py-3">{isChinese ? "类型" : "Type"}</TableHead>
+                <TableHead className="px-4 py-3">{isChinese ? "状态" : "Status"}</TableHead>
+                <TableHead className="px-4 py-3">{isChinese ? "操作概要" : "Summary"}</TableHead>
+                <TableHead className="px-4 py-3">{isChinese ? "申请人" : "Applicant"}</TableHead>
+                <TableHead className="px-4 py-3">{isChinese ? "审批人" : "Approver"}</TableHead>
+                <TableHead className="px-4 py-3">{isChinese ? "更新时间" : "Updated"}</TableHead>
               </TableRow>
-            ) : (
-              approvals.map((approval) => {
-                const summary = buildOperationSummary(approval, locale);
-                return (
-                  <TableRow key={approval.id}>
-                    <TableCell className="px-4 py-3 whitespace-normal w-[260px] md:w-[360px]">
-                      <div className="font-medium text-foreground">
-                        <Link
-                          href={`/${locale}/approvals/${approval.id}`}
-                          className="font-medium text-primary hover:underline line-clamp-2 wrap-break-word"
-                        >
-                          {approval.title}
-                        </Link>
-                      </div>
-                      <p className="text-xs text-muted-foreground">#{approval.id}</p>
-                    </TableCell>
-                    <TableCell className="px-4 py-4">
-                      {typeLabelMap[approval.type] ?? approval.type}
-                    </TableCell>
-                    <TableCell className="px-4 py-4">
-                      <ApprovalStatusBadge status={approval.status} locale={locale} />
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-xs text-muted-foreground whitespace-normal">
-                      <div className="line-clamp-2 wrap-break-word">{summary}</div>
-                    </TableCell>
-                    <TableCell className="px-4 py-4">
-                      {approval.applicantName ?? approval.applicantId ?? "-"}
-                    </TableCell>
-                    <TableCell className="px-4 py-4">
-                      {approval.approverName ?? approval.approverId ?? "-"}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-xs text-muted-foreground">
-                      {new Date(approval.updatedAt).toLocaleString()}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </section>
+            </TableHeader>
+            <TableBody>
+              {approvals.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={7}
+                    className="px-4 py-10 text-center text-sm text-muted-foreground whitespace-normal"
+                  >
+                    {isChinese ? "暂无审批记录" : "No approvals yet"}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                approvals.map((approval) => {
+                  const summary = buildOperationSummary(approval, locale);
+                  return (
+                    <TableRow key={approval.id}>
+                      <TableCell className="px-4 py-3 whitespace-normal w-[260px] md:w-[360px]">
+                        <div className="font-medium text-foreground">
+                          <Link
+                            href={`/${locale}/approvals/${approval.id}`}
+                            className="font-medium text-primary hover:underline line-clamp-2 wrap-break-word"
+                          >
+                            {approval.title}
+                          </Link>
+                        </div>
+                        <p className="text-xs text-muted-foreground">#{approval.id}</p>
+                      </TableCell>
+                      <TableCell className="px-4 py-4">
+                        {typeLabelMap[approval.type] ?? approval.type}
+                      </TableCell>
+                      <TableCell className="px-4 py-4">
+                        <ApprovalStatusBadge status={approval.status} locale={locale} />
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-xs text-muted-foreground whitespace-normal">
+                        <div className="line-clamp-2 wrap-break-word">{summary}</div>
+                      </TableCell>
+                      <TableCell className="px-4 py-4">
+                        {approval.applicantName ?? approval.applicantId ?? "-"}
+                      </TableCell>
+                      <TableCell className="px-4 py-4">
+                        {approval.approverName ?? approval.approverId ?? "-"}
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-xs text-muted-foreground">
+                        {new Date(approval.updatedAt).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </section>
+      </>
       )}
 
       {approvals.length > 0 && !errorMessage && (
-        <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 p-4 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between rounded-2xl bg-block">
           <p className="shrink-0">
             {isChinese
               ? `共 ${meta.total} 条记录`

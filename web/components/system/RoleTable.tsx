@@ -355,9 +355,25 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
     }
   };
 
+  const renderActions = (role: Role) => (
+    <div className="flex items-center justify-end gap-2">
+      <Button variant="outline" size="sm" onClick={() => openEditDialog(role)}>
+        {isChinese ? "编辑" : "Edit"}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-danger-text hover:text-danger-text"
+        onClick={() => openDeleteDialog(role)}
+      >
+        {isChinese ? "删除" : "Delete"}
+      </Button>
+    </div>
+  );
+
   return (
     <>
-      <div className="space-y-2 rounded-2xl border bg-muted/20 p-4 text-sm text-muted-foreground">
+      <div className="space-y-2 p-4 text-sm text-muted-foreground rounded-2xl bg-block">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p>
             {isChinese
@@ -374,7 +390,7 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
       </div>
 
       {filteredRoles.length === 0 ? (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {roles.length === 0 && !search.trim()
             ? isChinese
               ? "尚未创建任何角色。"
@@ -384,69 +400,78 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
               : "No roles match the current search."}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border">
-          <Table className="text-sm">
-            <TableHeader className="bg-muted/50">
-              <TableRow className="text-left text-xs uppercase tracking-wide text-muted-foreground hover:bg-transparent">
-                <TableHead className="px-4 py-3">{isChinese ? "角色名称" : "Role"}</TableHead>
-                <TableHead className="px-4 py-3">{isChinese ? "作用域" : "Scope"}</TableHead>
-                <TableHead className="px-4 py-3">{isChinese ? "成员" : "Members"}</TableHead>
-                <TableHead className="px-4 py-3">{isChinese ? "描述" : "Description"}</TableHead>
-                <TableHead className="px-4 py-3 text-right">{isChinese ? "操作" : "Actions"}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRoles.map((role) => (
-                <TableRow key={role.id}>
-                  <TableCell className="px-4 py-3 whitespace-normal">
-                    <div className="font-medium">{role.name}</div>
-                    <p className="text-xs text-muted-foreground">{role.id}</p>
-                  </TableCell>
-                  <TableCell className="px-4 py-3">{role.scope}</TableCell>
-                  <TableCell className="px-4 py-3">
-                    {role.members && role.members.length > 0 ? (
-                      <div className="flex flex-wrap gap-1 text-xs text-muted-foreground">
-                        {role.members.slice(0, 3).map((member) => (
-                          <span key={`${role.id}-${member}`} className="rounded-full bg-muted/50 px-2 py-0.5">
-                            {userNames[member] ?? member}
-                          </span>
-                        ))}
-                        {role.members.length > 3 && (
-                          <span className="text-xs text-muted-foreground">
-                            +{role.members.length - 3}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">-</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 whitespace-normal">
-                    {role.description ?? "-"}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-right text-xs">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="rounded-full px-3"
-                      onClick={() => openEditDialog(role)}
-                    >
-                      {isChinese ? "编辑" : "Edit"}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="ml-2 rounded-full px-3 text-destructive hover:text-destructive"
-                      onClick={() => openDeleteDialog(role)}
-                    >
-                      {isChinese ? "删除" : "Delete"}
-                    </Button>
-                  </TableCell>
+        <>
+          {/* 手机上是卡片列表，电脑上是表格 */}
+          <ul className="space-y-2 md:hidden">
+            {filteredRoles.map((role) => (
+              <li key={role.id} className="rounded-2xl bg-block p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 font-medium wrap-break-word">{role.name}</p>
+                  <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-xs text-text-2">{role.scope}</span>
+                </div>
+                {role.description ? <p className="mt-1 text-sm text-text-2">{role.description}</p> : null}
+                {role.members && role.members.length > 0 ? (
+                  <p className="mt-2 text-xs text-text-3">
+                    {role.members
+                      .slice(0, 5)
+                      .map((member) => userNames[member] ?? member)
+                      .join("、")}
+                    {role.members.length > 5 ? ` +${role.members.length - 5}` : ""}
+                  </p>
+                ) : null}
+                <div className="mt-3">{renderActions(role)}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="overflow-hidden rounded-2xl bg-block max-md:hidden">
+            <Table className="text-sm">
+              <TableHeader className="bg-muted/50">
+                <TableRow className="text-left text-xs uppercase tracking-wide text-muted-foreground hover:bg-transparent">
+                  <TableHead className="px-4 py-3">{isChinese ? "角色名称" : "Role"}</TableHead>
+                  <TableHead className="px-4 py-3">{isChinese ? "作用域" : "Scope"}</TableHead>
+                  <TableHead className="px-4 py-3">{isChinese ? "成员" : "Members"}</TableHead>
+                  <TableHead className="px-4 py-3">{isChinese ? "描述" : "Description"}</TableHead>
+                  <TableHead className="px-4 py-3 text-right">{isChinese ? "操作" : "Actions"}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {filteredRoles.map((role) => (
+                  <TableRow key={role.id}>
+                    <TableCell className="px-4 py-3 whitespace-normal">
+                      <div className="font-medium">{role.name}</div>
+                      <p className="text-xs text-muted-foreground">{role.id}</p>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">{role.scope}</TableCell>
+                    <TableCell className="px-4 py-3">
+                      {role.members && role.members.length > 0 ? (
+                        <div className="flex flex-wrap gap-1 text-xs text-muted-foreground">
+                          {role.members.slice(0, 3).map((member) => (
+                            <span key={`${role.id}-${member}`} className="rounded-full bg-fill px-2 py-0.5">
+                              {userNames[member] ?? member}
+                            </span>
+                          ))}
+                          {role.members.length > 3 && (
+                            <span className="text-xs text-muted-foreground">
+                              +{role.members.length - 3}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 whitespace-normal">
+                      {role.description ?? "-"}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
+                      {renderActions(role)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
 
       <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>

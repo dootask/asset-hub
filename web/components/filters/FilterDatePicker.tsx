@@ -9,6 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { fieldBaseClass, fieldSizeClass } from "@/components/ui/controls";
 import { cn } from "@/lib/utils";
 import { enUS, zhCN } from "react-day-picker/locale";
 
@@ -39,8 +40,8 @@ export default function FilterDatePicker({
   const clearLabel = locale === "zh" ? "清除" : "Clear";
 
   return (
-    <div className="flex flex-col gap-2 text-sm">
-      <span className="text-muted-foreground">{label}</span>
+    <div className="flex flex-col gap-1.5 text-sm">
+      <span className="font-medium text-muted-foreground">{label}</span>
       <input
         type="hidden"
         name={name}
@@ -50,16 +51,17 @@ export default function FilterDatePicker({
       />
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button
+          <button
             type="button"
-            variant="outline"
             data-empty={!value}
             className={cn(
-              "w-full justify-start rounded-2xl border bg-background/40 text-left font-normal",
-              !value && "text-muted-foreground",
+              fieldBaseClass,
+              fieldSizeClass,
+              "flex w-full items-center gap-2 text-left",
+              !value && "text-text-4",
             )}
           >
-            <CalendarIcon className="mr-2 h-4 w-4" />
+            <CalendarIcon className="size-4 text-text-3" />
             {value
               ? value.toLocaleDateString(locale === "zh" ? "zh-CN" : "en-US", {
                   year: "numeric",
@@ -67,7 +69,7 @@ export default function FilterDatePicker({
                   day: "numeric",
                 })
               : placeholder}
-          </Button>
+          </button>
         </PopoverTrigger>
         <PopoverContent className="w-auto rounded-2xl p-0" align="start">
           <Calendar
@@ -84,7 +86,7 @@ export default function FilterDatePicker({
             endMonth={new Date(new Date().getFullYear() + 5, 11)}
           />
           {value && (
-            <div className="border-t bg-muted/30 px-3 py-2 text-right">
+            <div className="px-3 pb-2 text-right">
               <Button
                 type="button"
                 variant="ghost"

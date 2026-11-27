@@ -40,7 +40,6 @@ export default function AssetCategoriesClient({ initialCategories, locale }: Ass
           <Button
             type="button"
             onClick={() => assetCategoryTableRef.current?.openCreateDialog()}
-            className="rounded-2xl px-4 py-2 text-sm"
           >
             {isChinese ? "新增类别" : "New Category"}
           </Button>

@@ -85,14 +85,14 @@ export default async function ConsumableDetailPage({ params }: PageProps) {
         }
       />
       {isDeleted ? (
-        <section className="rounded-2xl border border-dashed border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+        <section className="p-4 text-sm rounded-2xl bg-danger-soft text-danger-text">
           {isChinese
             ? "该耗材已被删除，可通过右上角按钮恢复。"
             : "This consumable has been deleted. Restore it from the action button above."}
         </section>
       ) : null}
-      <section className="rounded-2xl border bg-card/70 p-5 text-sm">
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <section className="p-5 text-sm rounded-2xl bg-block">
+        <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">
             {isChinese ? "基础信息" : "Basic Info"}
           </h2>
@@ -178,7 +178,7 @@ export default async function ConsumableDetailPage({ params }: PageProps) {
         )}
       </section>
       <div className="grid gap-6 lg:grid-cols-[2fr,1fr]">
-        <section className="rounded-2xl border bg-card/70 p-4">
+        <section>
           <div className="mb-4">
             <h2 className="text-base font-semibold">
               {isChinese ? "操作时间线" : "Operation Timeline"}
@@ -204,7 +204,7 @@ export default async function ConsumableDetailPage({ params }: PageProps) {
             locale={locale}
           />
         </section>
-        <section className="rounded-2xl border bg-card/70 p-4">
+        <section className="p-4 rounded-2xl bg-block">
           <h2 className="text-base font-semibold">
             {isChinese ? "记录操作 / 发起审批" : "Log Operation / Start Approval"}
           </h2>

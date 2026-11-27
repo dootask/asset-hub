@@ -18,7 +18,7 @@ export default function ApproverReassignmentsView(props: {
   if (!props.items.length) return null;
 
   return (
-    <div className="rounded-2xl border bg-background/60 p-4">
+    <div className="rounded-xl bg-fill p-4">
       <ol className="space-y-3 text-sm">
         {props.items.map((item, index) => (
           <li key={`${item.at}-${index}`} className="space-y-1">

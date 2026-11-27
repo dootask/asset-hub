@@ -27,7 +27,7 @@ export default async function InventoryDetailPage({ params }: PageProps) {
 
   if (!task) {
     return (
-      <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-sm text-destructive">
+      <div className="p-5 text-sm rounded-2xl bg-danger-soft text-danger-text">
         {isChinese ? "未找到对应的盘点任务。" : "Inventory task not found."}
       </div>
     );
@@ -60,7 +60,7 @@ export default async function InventoryDetailPage({ params }: PageProps) {
       />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border bg-card/70 p-4">
+        <div className="p-4 rounded-2xl bg-block">
           <h2 className="text-lg font-semibold">
             {isChinese ? "基本信息" : "Overview"}
           </h2>
@@ -91,7 +91,7 @@ export default async function InventoryDetailPage({ params }: PageProps) {
             </div>
           </dl>
         </div>
-        <div className="rounded-2xl border bg-card/70 p-4">
+        <div className="p-4 rounded-2xl bg-block">
           <h2 className="text-lg font-semibold">
             {isChinese ? "过滤条件" : "Filters"}
           </h2>
@@ -132,7 +132,7 @@ export default async function InventoryDetailPage({ params }: PageProps) {
           <div className="mt-4">
             <DownloadLink
               href={`/apps/asset-hub/api/assets/inventory-tasks/${task.id}/export`}
-              className="inline-flex rounded-2xl border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
             >
               {isChinese ? "导出资产清单" : "Export Assets"}
             </DownloadLink>

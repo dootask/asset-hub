@@ -193,7 +193,7 @@ export default function ApprovalActionForm({
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border bg-muted/20 p-4">
+    <div className="space-y-3 p-4 rounded-2xl bg-block">
       <div>
         <h3 className="text-sm font-semibold">
           {isChinese ? "审批操作" : "Approval Action"}
@@ -257,7 +257,7 @@ export default function ApprovalActionForm({
               </Label>
               <label
                 htmlFor={fieldIds.syncPurchasePrice}
-                className="flex items-start gap-3 rounded-xl border bg-muted/30 px-3 py-2"
+                className="flex items-start gap-3 px-3 py-2 rounded-xl bg-fill"
               >
                 <Checkbox
                   id={fieldIds.syncPurchasePrice}
@@ -324,7 +324,7 @@ export default function ApprovalActionForm({
           <Button
             type="submit"
             disabled={!canSubmit || submitting}
-            className="w-full rounded-2xl"
+            className="w-full"
           >
             {submitting
               ? isChinese
@@ -347,7 +347,7 @@ export default function ApprovalActionForm({
         <Button
           type="button"
           variant="secondary"
-          className="w-full rounded-2xl"
+          className="w-full"
           onClick={() => setShowReassign((prev) => !prev)}
         >
           {showReassign

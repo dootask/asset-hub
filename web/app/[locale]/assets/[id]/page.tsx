@@ -102,14 +102,14 @@ export default async function AssetDetailPage({ params }: PageProps) {
       />
 
       {isDeleted ? (
-        <section className="rounded-2xl border border-dashed border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+        <section className="p-4 text-sm rounded-2xl bg-danger-soft text-danger-text">
           {isChinese
             ? "该资产已被删除，可通过右上角按钮恢复。"
             : "This asset has been deleted. Restore it from the action button above."}
         </section>
       ) : null}
 
-      <section className="rounded-2xl border bg-muted/30 p-6">
+      <section className="p-5 rounded-2xl bg-block">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">
             {isChinese ? "基础信息" : "Basic Info"}
@@ -210,7 +210,7 @@ export default async function AssetDetailPage({ params }: PageProps) {
         </dl>
       </section>
 
-      <section className="rounded-2xl border bg-muted/30 p-6">
+      <section>
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -241,7 +241,7 @@ export default async function AssetDetailPage({ params }: PageProps) {
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-card/60 p-6">
+      <section className="p-5 rounded-2xl bg-block">
         <div className="flex flex-col gap-2">
           <div>
             <h2 className="text-lg font-semibold">
@@ -254,7 +254,7 @@ export default async function AssetDetailPage({ params }: PageProps) {
             </p>
           </div>
           {approvals.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-muted-foreground/40 p-4 text-sm text-muted-foreground">
+            <p className="p-4 text-sm text-muted-foreground rounded-xl bg-fill">
               {isChinese ? "暂无审批记录。" : "No approvals yet."}
             </p>
           ) : (
@@ -262,10 +262,10 @@ export default async function AssetDetailPage({ params }: PageProps) {
               {approvals.map((approval) => (
                 <li
                   key={approval.id}
-                  className="rounded-2xl border bg-muted/30 p-3 text-sm"
+                  className="p-3 text-sm rounded-xl bg-fill"
                 >
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
                       <p className="font-medium text-foreground">
                         {approval.title}
                       </p>
@@ -274,7 +274,7 @@ export default async function AssetDetailPage({ params }: PageProps) {
                         {isChinese ? "申请人" : "Applicant"} {approval.applicantName ?? approval.applicantId}
                       </p>
                     </div>
-                    <ApprovalStatusBadge status={approval.status} locale={locale} />
+                    <ApprovalStatusBadge status={approval.status} locale={locale} className="shrink-0" />
                   </div>
                   <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                     <span>
@@ -303,7 +303,7 @@ export default async function AssetDetailPage({ params }: PageProps) {
               operationTemplates={operationTemplates}
             />
           ) : (
-            <p className="rounded-2xl border border-dashed border-muted-foreground/40 p-4 text-sm text-muted-foreground">
+            <p className="p-4 text-sm text-muted-foreground rounded-xl bg-fill">
               {isChinese
                 ? "该资产已删除，无法发起新的审批。"
                 : "This asset is deleted and cannot start new approvals."}

@@ -400,14 +400,14 @@ export default function NewConsumableForm({
       </div>
 
       {categories.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-amber-400/60 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
+        <p className="rounded-2xl bg-warning-soft px-4 py-2 text-sm text-warning-text">
           {isChinese
             ? "当前没有可用的耗材类别，请先在“耗材设置”创建。"
             : "No categories available. Please create one in Consumable Settings first."}
         </p>
       )}
       {companies.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-amber-400/60 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">
+        <p className="rounded-2xl bg-warning-soft px-4 py-2 text-sm text-warning-text">
           {isChinese
             ? "当前没有可用的公司，请先在系统管理中创建公司。"
             : "No companies available. Please create one under System Management first."}
@@ -418,7 +418,6 @@ export default function NewConsumableForm({
         <Button
           type="submit"
           disabled={submitting || !canSubmit}
-          className="rounded-2xl px-5 py-2 text-sm shadow disabled:opacity-60"
         >
           {submitting
             ? isChinese
@@ -433,7 +432,6 @@ export default function NewConsumableForm({
           variant="outline"
           disabled={submitting}
           onClick={() => router.back()}
-          className="rounded-2xl px-4 py-2 text-sm"
         >
           {isChinese ? "取消" : "Cancel"}
         </Button>

@@ -30,12 +30,12 @@ const STATUS_LABELS: Record<
   pending: {
     zh: "进行中",
     en: "Pending",
-    className: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200",
+    className: "bg-warning-soft text-warning-text",
   },
   done: {
     zh: "已完成",
     en: "Done",
-    className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200",
+    className: "bg-primary-soft text-primary-text",
   },
   cancelled: {
     zh: "已取消",
@@ -94,7 +94,7 @@ export default function OperationTimeline({ operations, locale }: Props) {
 
   if (operations.length === 0) {
     return (
-      <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+      <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
         {isChinese ? "暂无操作记录。" : "No operations yet."}
       </div>
     );
@@ -118,7 +118,7 @@ export default function OperationTimeline({ operations, locale }: Props) {
               }
             : null;
         return (
-          <li key={operation.id} className="rounded-2xl border bg-card/60 p-4">
+          <li key={operation.id} className="p-4 rounded-2xl bg-block">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>
                 {isChinese

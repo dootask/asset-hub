@@ -562,12 +562,12 @@ export default function OperationForm({
       className="space-y-4"
     >
       {configError && (
-        <p className="rounded-2xl border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
+        <p className="p-3 text-xs rounded-2xl bg-danger-soft text-danger-text">
           {configError}
         </p>
       )}
       {(loadingConfigs || currentRequiresApproval) && !configError && (
-        <div className="rounded-2xl border border-dashed border-muted-foreground/40 bg-muted/20 p-3 text-xs text-muted-foreground">
+        <div className="rounded-xl bg-fill p-3 text-xs text-muted-foreground">
           {loadingConfigs
             ? isChinese
               ? "正在加载操作配置..."
@@ -622,7 +622,7 @@ export default function OperationForm({
       </div>
 
       {templateFields.length > 0 && (
-        <div className="space-y-3 rounded-2xl border border-dashed bg-background/70 p-3">
+        <div className="space-y-3 rounded-xl bg-fill p-3">
           <div className="space-y-0.5">
             <p className="text-sm font-semibold">
               {isChinese ? "模板字段" : "Template Fields"}
@@ -637,7 +637,7 @@ export default function OperationForm({
                   : "No template description yet. Fill in the details as needed."}
             </p>
             {currentTemplate?.requireAttachment && (
-              <p className="text-xs font-medium text-amber-600">
+              <p className="text-xs font-medium text-warning-text">
                 {templateType === "inbound"
                   ? isChinese
                     ? `该类型需至少包含 ${MIN_INBOUND_ATTACHMENTS} 张入库照片（不同角度）。`

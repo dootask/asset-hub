@@ -310,7 +310,7 @@ export default function LocaleDashboard({
         {items.map((item) => (
           <div
             key={item.date}
-            className="rounded-2xl border bg-card/50 p-3 text-sm"
+            className="rounded-xl bg-fill p-3 text-sm"
           >
             <p className="text-xs text-muted-foreground">{item.date}</p>
             <p className="text-lg font-semibold">{item.count}</p>
@@ -322,28 +322,16 @@ export default function LocaleDashboard({
 
   return (
     <div className="space-y-6">
-      <section
-        className="rounded-3xl border bg-card p-6 shadow-sm max-md:p-0 max-md:border-0 max-md:shadow-none"
-        data-testid="dashboard-hero"
-      >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              Asset Hub
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold">
-              {isChinese ? "资产全生命周期管理" : "Asset Lifecycle Overview"}
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {isChinese
-                ? "优先关注资产核心指标与审批待办。"
-                : "Focus on the most important KPIs and approvals first."}
-            </p>
-          </div>
-          <RangeFilter locale={locale} value={range} />
-        </div>
+      {/* 首行：电脑上标题和胶囊同一条中线、右边让开胶囊；手机顶栏已显示页名，这里只留时间范围 */}
+      <header className="flex items-center justify-between gap-3 md:min-h-[var(--capsule-height)] md:pr-[calc(var(--capsule-inset)-var(--capsule-right))]">
+        <h1 className="text-xl font-semibold max-md:hidden">
+          {isChinese ? "资产全生命周期管理" : "Asset Lifecycle Overview"}
+        </h1>
+        <RangeFilter locale={locale} value={range} />
+      </header>
+      <section data-testid="dashboard-hero">
         <div
-          className="mt-6 grid gap-4 grid-cols-2 lg:grid-cols-4"
+          className="grid gap-4 grid-cols-2 lg:grid-cols-4"
           data-testid="dashboard-stats"
         >
           {highlightStats.map((card) => {
@@ -357,31 +345,27 @@ export default function LocaleDashboard({
               <Link
                 key={card.key}
                 href={withLocale(card.href)}
-                className="rounded-3xl border border-primary/10 bg-muted/40 px-4 py-6 text-center transition hover:border-primary/40"
+                className="rounded-2xl bg-block px-4 py-5 text-center transition-colors hover:bg-block-hover"
               >
                 {content}
               </Link>
             );
           })}
         </div>
-        <div className="mt-8 rounded-3xl border bg-muted/10 p-4 max-md:rounded-none max-md:border-0 max-md:p-0">
-          <div className="flex flex-col gap-1 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-                {isChinese ? "系统概览" : "System Snapshot"}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {isChinese
-                  ? "辅助指标帮助你快速判断后续需要处理的模块。"
-                  : "Secondary indicators hint at the next module to visit."}
-              </p>
-            </div>
-          </div>
-          <div className="mt-4 grid gap-3 grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8">
+          <h2 className="text-base font-semibold">
+            {isChinese ? "系统概览" : "System Snapshot"}
+          </h2>
+          <p className="mt-1 text-sm text-text-2">
+            {isChinese
+              ? "辅助指标帮助你快速判断后续需要处理的模块。"
+              : "Secondary indicators hint at the next module to visit."}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
             {supportingStats.map((card) => {
               const content = (
                 <>
-                  <p className="text-xs uppercase text-muted-foreground">
+                  <p className="text-xs text-text-2">
                     {card.label}
                   </p>
                   <p className="text-xl font-semibold">{card.value}</p>
@@ -393,7 +377,7 @@ export default function LocaleDashboard({
                   <Link
                     key={card.key}
                     href={withLocale(card.href)}
-                    className="rounded-2xl border bg-background/70 px-4 py-3 text-left text-sm transition hover:border-primary/40"
+                    className="rounded-2xl bg-block px-4 py-3 text-left text-sm transition-colors hover:bg-block-hover"
                   >
                     {content}
                   </Link>
@@ -402,7 +386,7 @@ export default function LocaleDashboard({
                 wrappedContent = (
                   <div
                     key={card.key}
-                    className="rounded-2xl border bg-background/50 px-4 py-3 text-left text-sm"
+                    className="rounded-2xl bg-block px-4 py-3 text-left text-sm"
                   >
                     {content}
                   </div>
@@ -418,27 +402,24 @@ export default function LocaleDashboard({
         </div>
       </section>
 
-      <section
-        className="rounded-3xl border bg-card p-6 shadow-sm max-md:p-0 max-md:border-0 max-md:shadow-none max-md:rounded-none max-md:border-t-1 max-md:pt-6"
-        data-testid="dashboard-shortcuts"
-      >
+      <section data-testid="dashboard-shortcuts">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-base font-semibold">
               {isChinese ? "快捷入口" : "Shortcuts"}
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-text-2">
               {isChinese ? "一步直达高频功能。" : "Jump straight into frequent flows."}
             </p>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap gap-3">
+        <div className="mt-3 flex flex-wrap gap-2">
           {shortcuts.map((item) => {
             const link = (
               <Link
                 key={item.href}
                 href={withLocale(item.href)}
-                className="rounded-full border px-4 py-2 text-sm text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
+                className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
               >
                 {item.label}
               </Link>
@@ -452,24 +433,21 @@ export default function LocaleDashboard({
         </div>
       </section>
 
-      <section
-        className="rounded-3xl border bg-card p-6 shadow-sm max-md:p-0 max-md:border-0 max-md:shadow-none max-md:rounded-none max-md:border-t-1 max-md:pt-6"
-        data-testid="dashboard-distribution"
-      >
-        <h2 className="text-lg font-semibold">
+      <section data-testid="dashboard-distribution">
+        <h2 className="text-base font-semibold">
           {isChinese ? "资产分布" : "Asset Distribution"}
         </h2>
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground">
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="rounded-2xl bg-block p-5">
+            <h3 className="text-sm font-medium text-text-2">
               {isChinese ? "按状态" : "By Status"}
             </h3>
             <div className="mt-3">
               {renderDistribution(assetStatusDistribution)}
             </div>
           </div>
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground">
+          <div className="rounded-2xl bg-block p-5">
+            <h3 className="text-sm font-medium text-text-2">
               {isChinese ? "按类别（前 5）" : "Top Categories"}
             </h3>
             <div className="mt-3">
@@ -479,9 +457,9 @@ export default function LocaleDashboard({
         </div>
       </section>
 
-      <section className="rounded-3xl border bg-card p-6 shadow-sm max-md:p-0 max-md:border-0 max-md:shadow-none max-md:rounded-none max-md:border-t-1 max-md:pt-6">
+      <section>
         <div className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-base font-semibold">
             {isChinese ? "运营洞察" : "Operational Insights"}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -490,8 +468,8 @@ export default function LocaleDashboard({
               : `Review approvals and operations from the last ${range} days.`}
           </p>
         </div>
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <div className="space-y-4 rounded-2xl border bg-muted/15 p-4">
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="space-y-4 rounded-2xl bg-block p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold">
@@ -503,7 +481,7 @@ export default function LocaleDashboard({
               </div>
               <Link
                 href={withLocale("/approvals")}
-                className="rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex h-7 items-center justify-center whitespace-nowrap rounded-md bg-fill-button px-3 text-xs font-medium text-foreground transition-colors hover:bg-fill-button-hover pointer-coarse:h-9"
               >
                 {isChinese ? "查看" : "Open"}
               </Link>
@@ -523,7 +501,7 @@ export default function LocaleDashboard({
                     return (
                       <li
                         key={item.label}
-                        className="flex items-center justify-between rounded-2xl border bg-card/70 px-3 py-2 text-sm"
+                        className="flex items-center justify-between rounded-xl bg-fill px-3 py-2 text-sm"
                       >
                         <ApprovalStatusBadge status={status} locale={locale} />
                         <span className="text-muted-foreground">{item.count}</span>
@@ -546,7 +524,7 @@ export default function LocaleDashboard({
             </div>
           </div>
 
-          <div className="space-y-4 rounded-2xl border bg-muted/15 p-4">
+          <div className="space-y-4 rounded-2xl bg-block p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold">
@@ -558,7 +536,7 @@ export default function LocaleDashboard({
               </div>
               <Link
                 href={withLocale("/assets/list")}
-                className="rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex h-7 items-center justify-center whitespace-nowrap rounded-md bg-fill-button px-3 text-xs font-medium text-foreground transition-colors hover:bg-fill-button-hover pointer-coarse:h-9"
               >
                 {isChinese ? "资产列表" : "Assets"}
               </Link>
@@ -576,7 +554,7 @@ export default function LocaleDashboard({
                   {operationsByType.map((item) => (
                     <div
                       key={item.label}
-                      className="rounded-2xl border bg-card/70 p-3 text-center"
+                      className="rounded-xl bg-fill p-3 text-center"
                     >
                       <p className="text-xs uppercase text-muted-foreground">
                         {item.label}

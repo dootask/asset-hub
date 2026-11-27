@@ -108,7 +108,7 @@ export default function ConsumableImportExportClient({ locale, categories, compa
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border bg-card/70 p-4 shadow-sm">
+      <section className="p-4 rounded-2xl bg-block">
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">
             {isChinese ? "导出耗材数据" : "Export consumables"}
@@ -187,7 +187,7 @@ export default function ConsumableImportExportClient({ locale, categories, compa
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-card/70 p-4 shadow-sm">
+      <section className="p-4 rounded-2xl bg-block">
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">
             {isChinese ? "导入耗材数据" : "Import consumables"}
@@ -262,12 +262,12 @@ export default function ConsumableImportExportClient({ locale, categories, compa
             </label>
           </div>
           {importError && (
-            <div className="rounded-2xl border border-destructive/40 bg-destructive/5 px-4 py-2 text-sm text-destructive whitespace-pre-line">
+            <div className="px-4 py-2 text-sm whitespace-pre-line rounded-xl bg-danger-soft text-danger-text">
               {importError}
             </div>
           )}
           {importResult && (
-            <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200">
+            <div className="rounded-2xl bg-primary-soft px-4 py-3 text-sm text-primary-text">
               <p>
                 {isChinese
                   ? `成功导入 ${importResult.imported} 条，跳过 ${importResult.skipped} 条。`
@@ -282,7 +282,7 @@ export default function ConsumableImportExportClient({ locale, categories, compa
               )}
             </div>
           )}
-          <Button type="submit" disabled={uploading} className="rounded-2xl px-4 py-2">
+          <Button type="submit" disabled={uploading}>
             {uploading
               ? isChinese
                 ? "导入中..."

@@ -198,7 +198,7 @@ export default function EditConsumableDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="rounded-full">
+        <Button variant="outline" size="sm">
           <Pencil className="mr-2 h-3.5 w-3.5" />
           {isChinese ? "编辑信息" : "Edit Info"}
         </Button>

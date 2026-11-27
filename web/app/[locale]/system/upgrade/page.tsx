@@ -54,7 +54,7 @@ export default async function SystemUpgradePage({
         }
       />
 
-      <section className="rounded-3xl border bg-gradient-to-br from-primary/5 via-background to-background p-6">
+      <section className="rounded-2xl bg-block p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-xs uppercase tracking-wide text-primary">
@@ -83,7 +83,7 @@ export default async function SystemUpgradePage({
             <Link
               href={versionInfo.changelogUrl}
               target="_blank"
-              className="inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
             >
               {isChinese ? "查看更新记录" : "View changelog"}
             </Link>
@@ -91,7 +91,7 @@ export default async function SystemUpgradePage({
             <Link
               href={`https://www.dootask.com/${aboutPath}`}
               target="_blank"
-              className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-primary text-primary-foreground hover:bg-brand-hover"
             >
               {isChinese ? "咨询升级" : "Talk to us"}
             </Link>
@@ -100,7 +100,7 @@ export default async function SystemUpgradePage({
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border bg-card p-5">
+        <div className="p-5 rounded-2xl bg-block">
           <h2 className="text-lg font-semibold">
             {isChinese ? "授权信息" : "License"}
           </h2>
@@ -110,7 +110,7 @@ export default async function SystemUpgradePage({
               : "Details of the current plan and entitlement."}
           </p>
           <dl className="mt-4 space-y-3 text-sm">
-            <div className="flex items-center justify-between rounded-xl bg-muted/40 px-3 py-2">
+            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-fill">
               <div>
                 <dt className="text-xs text-muted-foreground">
                   {isChinese ? "套餐 / 计划" : "Plan"}
@@ -118,7 +118,7 @@ export default async function SystemUpgradePage({
                 <dd className="text-base font-semibold">{versionInfo.plan}</dd>
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-xl bg-muted/40 px-3 py-2">
+            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-fill">
               <div>
                 <dt className="text-xs text-muted-foreground">
                   {isChinese ? "授权用户数" : "Max Seats"}
@@ -132,7 +132,7 @@ export default async function SystemUpgradePage({
                 </dd>
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-xl bg-muted/40 px-3 py-2">
+            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-fill">
               <div>
                 <dt className="text-xs text-muted-foreground">
                   {isChinese ? "到期日期" : "Expires"}
@@ -144,7 +144,7 @@ export default async function SystemUpgradePage({
             </div>
           </dl>
         </div>
-        <div className="rounded-2xl border bg-card p-5">
+        <div className="p-5 rounded-2xl bg-block">
           <h2 className="text-lg font-semibold">
             {isChinese ? "升级渠道" : "Upgrade paths"}
           </h2>
@@ -154,7 +154,7 @@ export default async function SystemUpgradePage({
               : "We provide enterprise customization, SLA-backed support, and managed hosting."}
           </p>
           <ul className="mt-4 space-y-3 text-sm">
-            <li className="rounded-xl border border-dashed border-primary/20 bg-primary/5 px-4 py-3">
+            <li className="px-4 py-3 rounded-xl bg-primary-soft">
               <p className="font-semibold text-primary">
                 {isChinese ? "企业版" : "Enterprise"}
               </p>
@@ -164,7 +164,7 @@ export default async function SystemUpgradePage({
                   : "Includes multi-instance deployment, dedicated advisor, and staged rollouts."}
               </p>
             </li>
-            <li className="rounded-xl border border-muted-foreground/20 bg-muted/10 px-4 py-3">
+            <li className="px-4 py-3 rounded-xl bg-fill">
               <p className="font-semibold text-foreground">
                 {isChinese ? "托管服务" : "Managed Service"}
               </p>
@@ -178,28 +178,28 @@ export default async function SystemUpgradePage({
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-card p-5">
+      <section className="p-5 rounded-2xl bg-block">
         <h2 className="text-lg font-semibold">
           {isChinese ? "常用链接" : "Useful Links"}
         </h2>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             href={`/${locale}/help`}
-            className="inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium text-muted-foreground hover:border-primary hover:text-primary"
+            className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
           >
             {isChinese ? "帮助中心" : "Help Center"}
           </Link>
           <Link
             href="https://appstore.dootask.com/development/manual"
             target="_blank"
-            className="inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium text-muted-foreground hover:border-primary hover:text-primary"
+            className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
           >
             {isChinese ? "开发文档" : "Development Documentation"}
           </Link>
           <Link
             href="https://github.com/dootask/asset-hub/issues"
             target="_blank"
-            className="inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium text-muted-foreground hover:border-primary hover:text-primary"
+            className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
           >
             {isChinese ? "问题反馈" : "Issue Feedback"}
           </Link>

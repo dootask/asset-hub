@@ -120,25 +120,25 @@ export default async function ConsumableListPage({
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={withLocale("/consumables/new")}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow"
+                className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-primary text-primary-foreground hover:bg-brand-hover"
               >
                 {isChinese ? "新增耗材" : "New Consumable"}
               </Link>
               <Link
                 href={withLocale("/consumables/import-export")}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-2xl border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
               >
                 {isChinese ? "导入 / 导出" : "Import / Export"}
               </Link>
               <Link
                 href={withLocale("/consumables/settings")}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-2xl border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
               >
                 {isChinese ? "类别管理" : "Categories"}
               </Link>
               <Link
                 href={withLocale("/consumables/recycle-bin")}
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-2xl border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
               >
                 {isChinese ? "回收站" : "Recycle Bin"}
               </Link>
@@ -150,7 +150,7 @@ export default async function ConsumableListPage({
       <ConsumableFilters locale={locale} categories={categories} companies={companies} />
 
       {lowStockTotal > 0 && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+        <div className="rounded-2xl bg-warning-soft px-4 py-4 text-sm text-warning-text">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-base font-semibold">
@@ -164,7 +164,7 @@ export default async function ConsumableListPage({
             </div>
             <Link
               href={lowStockFilterHref}
-              className="inline-flex items-center justify-center rounded-full border border-amber-300 px-4 py-2 text-xs font-medium text-amber-900 transition hover:bg-amber-100 dark:border-amber-500/40 dark:text-amber-100 dark:hover:bg-amber-500/20"
+              className="inline-flex h-7 items-center justify-center rounded-full bg-fill-button px-4 text-xs font-medium text-warning-text transition-colors hover:bg-fill-button-hover pointer-coarse:h-9"
             >
               {isChinese ? "查看明细" : "View items"}
             </Link>
@@ -180,7 +180,7 @@ export default async function ConsumableListPage({
       />
 
       {result.total > 0 && (
-        <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 p-4 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between rounded-2xl bg-block">
           <p className="shrink-0">
             {isChinese ? `共 ${result.total} 条记录` : `${result.total} records total`}
           </p>

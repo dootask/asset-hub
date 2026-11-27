@@ -28,7 +28,7 @@ export default function SystemLayout({
   if (!isAdmin) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center px-6">
-        <div className="max-w-md rounded-3xl border bg-card p-6 text-center shadow-sm">
+        <div className="max-w-md p-5 text-center rounded-2xl bg-block">
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
             Asset Hub
           </p>

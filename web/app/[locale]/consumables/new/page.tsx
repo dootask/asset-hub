@@ -46,7 +46,7 @@ export default async function ConsumableCreatePage({
         }
       />
 
-      <section className="rounded-2xl border bg-muted/30 p-6">
+      <section className="p-5 rounded-2xl bg-block">
         <NewConsumableForm locale={locale} categories={categories} companies={companies} />
       </section>
     </div>

@@ -370,7 +370,7 @@ export default function ActionConfigTable({ initialConfigs, locale }: Props) {
   return (
     <div className="space-y-6">
       {sortedConfigs.length === 0 && (
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
+        <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
           {isChinese
             ? "暂无可用的审批配置。"
             : "No approval configurations available yet."}
@@ -380,7 +380,7 @@ export default function ActionConfigTable({ initialConfigs, locale }: Props) {
         <Accordion
           type="multiple"
           defaultValue={[]}
-          className="divide-y divide-border/60 overflow-hidden rounded-3xl border border-border/60 bg-card/20"
+          className="divide-y divide-border/60 overflow-hidden rounded-2xl bg-block"
         >
           {sortedConfigs.map((config) => {
             const approverTypeLabel =
@@ -457,7 +457,7 @@ export default function ActionConfigTable({ initialConfigs, locale }: Props) {
                         <Label className="text-xs text-muted-foreground">
                           {isChinese ? "需要审批" : "Requires approval"}
                         </Label>
-                        <div className="flex items-start justify-between gap-3 rounded-xl bg-muted/40 px-3 py-2">
+                        <div className="flex items-start justify-between gap-3 px-3 py-2 rounded-xl bg-fill">
                           <p className="min-w-0 flex-1 text-sm text-muted-foreground">
                             {config.requiresApproval
                               ? isChinese
@@ -480,7 +480,7 @@ export default function ActionConfigTable({ initialConfigs, locale }: Props) {
                         <Label className="text-xs text-muted-foreground">
                           {isChinese ? "允许更换审批人" : "Allow approver reassignment"}
                         </Label>
-                        <div className="flex items-start justify-between gap-3 rounded-xl bg-muted/40 px-3 py-2">
+                        <div className="flex items-start justify-between gap-3 px-3 py-2 rounded-xl bg-fill">
                           <p className="min-w-0 flex-1 text-sm text-muted-foreground">
                             {config.allowOverride
                               ? isChinese

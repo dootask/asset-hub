@@ -38,7 +38,7 @@ export default function OperationFormDialog({
   const triggerNode =
     trigger ??
     (
-      <Button className="mt-4 w-full rounded-full" variant="outline" size="sm">
+      <Button className="mt-4 w-full" variant="outline" size="sm">
         <Plus className="mr-2 h-4 w-4" />
         {isChinese ? "添加操作" : "Add Operation"}
       </Button>

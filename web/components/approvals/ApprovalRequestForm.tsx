@@ -1060,7 +1060,7 @@ export default function ApprovalRequestForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-3 rounded-2xl border bg-muted/30 p-4"
+      className="space-y-3"
     >
       <div>
         <h3 className="text-sm font-semibold">
@@ -1074,13 +1074,13 @@ export default function ApprovalRequestForm({
       </div>
 
       {configError && (
-        <p className="rounded-2xl border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
+        <p className="p-3 text-xs rounded-xl bg-danger-soft text-danger-text">
           {configError}
         </p>
       )}
 
       {currentConfig && (
-        <div className="rounded-2xl border border-muted-foreground/20 bg-muted/20 p-3 text-xs text-muted-foreground">
+        <div className="p-3 text-xs text-muted-foreground rounded-xl bg-fill">
           <p>
             {isChinese ? "当前配置：" : "Current config:"}{" "}
             {isChinese ? currentConfig.labelZh : currentConfig.labelEn}
@@ -1107,13 +1107,13 @@ export default function ApprovalRequestForm({
         </div>
       )}
       {loadingConfigs && !configError && (
-        <p className="rounded-2xl border border-dashed border-muted-foreground/20 bg-muted/20 p-3 text-xs text-muted-foreground">
+        <p className="p-3 text-xs text-muted-foreground rounded-xl bg-fill">
           {isChinese ? "正在加载审批配置..." : "Loading approval configuration..."}
         </p>
       )}
 
       {approvalsDisabled && (
-        <p className="rounded-2xl border border-dashed border-muted-foreground/40 bg-muted/20 p-3 text-xs text-muted-foreground">
+        <p className="p-3 text-xs text-muted-foreground rounded-xl bg-fill">
           {isChinese
             ? "该操作类型当前配置为无需审批，如需提交请联系管理员开启审批。"
             : "This action type does not require approval right now. Contact an admin if you still need to submit."}
@@ -1182,7 +1182,7 @@ export default function ApprovalRequestForm({
       </div>
 
       {operationTemplateFields.length > 0 && (
-        <div className="space-y-3 rounded-2xl border border-dashed border-muted-foreground/40 bg-card/50 p-3">
+        <div className="space-y-3 p-3 rounded-xl bg-fill">
           <div className="space-y-0.5">
             <p className="text-sm font-semibold">
               {isChinese ? "操作详情" : "Operation Details"}
@@ -1199,7 +1199,7 @@ export default function ApprovalRequestForm({
                   : "No template description yet. Provide details as needed."}
             </p>
             {currentOperationTemplate?.requireAttachment && (
-              <p className="text-xs font-medium text-amber-600">
+              <p className="text-xs font-medium text-warning-text">
                 {operationTemplateType === "inbound"
                   ? isChinese
                     ? `需要至少上传 ${MIN_INBOUND_ATTACHMENTS} 张入库照片（不同角度）。`
@@ -1444,7 +1444,7 @@ export default function ApprovalRequestForm({
       <Button
         type="submit"
         disabled={!canSubmit || submitting}
-        className="w-full rounded-2xl"
+        className="w-full"
       >
         {submitting
           ? isChinese

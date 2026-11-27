@@ -250,7 +250,7 @@ export default function ReportsClient({
     <>
       <section className="grid gap-4 lg:grid-cols-2">
         {tiles.map((tile) => (
-          <div key={tile.titleEn} className="rounded-3xl border bg-card/80 p-5 shadow-sm">
+          <div key={tile.titleEn} className="p-5 rounded-2xl bg-block">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold">
@@ -262,21 +262,21 @@ export default function ReportsClient({
               </div>
               <Link
                 href={tile.link}
-                className="rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex h-7 items-center justify-center whitespace-nowrap rounded-md bg-fill-button px-3 text-xs font-medium text-foreground transition-colors hover:bg-fill-button-hover pointer-coarse:h-9"
               >
                 {isChinese ? "查看详情" : "View details"}
               </Link>
             </div>
             <ul className="mt-4 space-y-2 text-sm">
               {tile.data.length === 0 ? (
-                <li className="rounded-2xl border border-dashed border-muted-foreground/40 p-4 text-center text-xs text-muted-foreground">
+                <li className="p-4 text-center text-xs text-muted-foreground rounded-xl bg-fill">
                   {isChinese ? "暂无数据" : "No data yet"}
                 </li>
               ) : (
                 tile.data.map((entry) => (
                   <li
                     key={`${tile.titleEn}-${entry.label}`}
-                    className="flex items-center justify-between rounded-2xl border bg-muted/30 px-4 py-2"
+                    className="flex items-center justify-between px-4 py-2 rounded-xl bg-fill"
                   >
                     <span className="font-medium">{entry.label || "-"}</span>
                     <span className="text-muted-foreground">{entry.count}</span>
@@ -288,7 +288,7 @@ export default function ReportsClient({
         ))}
       </section>
 
-      <section className="rounded-3xl border bg-card p-6 shadow-sm">
+      <section className="p-5 rounded-2xl bg-block">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-semibold">
@@ -304,35 +304,35 @@ export default function ReportsClient({
             <button
               type="button"
               onClick={handleDownloadAssets}
-              className="inline-flex items-center rounded-2xl border px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
             >
               {isChinese ? "资产 XLSX" : "Assets XLSX"}
             </button>
             <button
               type="button"
               onClick={handleDownloadAssetOperations}
-              className="inline-flex items-center rounded-2xl border px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
             >
               {isChinese ? "资产操作 XLSX" : "Asset Ops XLSX"}
             </button>
             <button
               type="button"
               onClick={handleDownloadConsumables}
-              className="inline-flex items-center rounded-2xl border px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
             >
               {isChinese ? "耗材 XLSX" : "Consumables XLSX"}
             </button>
             <button
               type="button"
               onClick={handleDownloadConsumableOperations}
-              className="inline-flex items-center rounded-2xl border px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
             >
               {isChinese ? "耗材操作 XLSX" : "Consumable Ops XLSX"}
             </button>
             <button
               type="button"
               onClick={handleDownloadApprovals}
-              className="inline-flex items-center rounded-2xl border px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
+              className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-10 pointer-coarse:rounded-lg bg-fill-button text-foreground hover:bg-fill-button-hover"
             >
               {isChinese ? "审批 XLSX" : "Approvals XLSX"}
             </button>

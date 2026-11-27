@@ -9,9 +9,9 @@ const STATUS_TEXT: Record<ApprovalStatus, { zh: string; en: string }> = {
 };
 
 const STATUS_STYLES: Record<ApprovalStatus, string> = {
-  pending: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200",
-  approved: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200",
-  rejected: "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200",
+  pending: "bg-warning-soft text-warning-text",
+  approved: "bg-primary-soft text-primary-text",
+  rejected: "bg-danger-soft text-danger-text",
   cancelled: "bg-muted text-muted-foreground",
 };
 

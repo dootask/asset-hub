@@ -40,7 +40,6 @@ export default function AssetInventoryPageClient({ locale, tasks }: AssetInvento
         actions={
           <AdminOnly>
             <Button
-              className="rounded-2xl px-4 py-2 text-sm"
               onClick={() => listRef.current?.openCreateDialog()}
             >
               {isChinese ? "新建盘点任务" : "New Inventory Task"}

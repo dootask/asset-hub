@@ -589,7 +589,7 @@ export default async function HelpCenterPage({
         {sections.map((section) => (
           <section
             key={section.key}
-            className="rounded-3xl border bg-card p-5 shadow-sm"
+            className="p-5 rounded-2xl bg-block"
           >
             <div className="space-y-1.5">
               <h2 className="text-xl font-semibold">{section.title}</h2>
@@ -601,7 +601,7 @@ export default async function HelpCenterPage({
               {section.items.map((item) => (
                 <div
                   key={item.title}
-                  className="rounded-2xl border bg-muted/40 p-4"
+                  className="p-4 rounded-xl bg-fill"
                 >
                   <h3 className="text-base font-semibold">{item.title}</h3>
                   <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
