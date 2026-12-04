@@ -8,17 +8,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { confirmDialog } from "@/lib/dootask";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -205,41 +195,26 @@ const CompanyTable = forwardRef<CompanyTableHandle, Props>(function CompanyTable
       >
         {isChinese ? "编辑" : "Edit"}
       </Button>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-danger-text hover:text-danger-text"
-          >
-            {isChinese ? "删除" : "Delete"}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isChinese ? "确认删除公司" : "Delete company?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {isChinese
-                ? "删除后将无法恢复，且相关资产需要重新分配公司。"
-                : "This action cannot be undone and related assets must be reassigned."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {isChinese ? "取消" : "Cancel"}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => handleDelete(company)}
-              disabled={pending}
-            >
-              {isChinese ? "确认删除" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-danger-text hover:text-danger-text"
+        disabled={pending}
+        onClick={async () => {
+          const ok = await confirmDialog({
+            title: isChinese ? "确认删除公司" : "Delete company?",
+            content: isChinese
+              ? "删除后将无法恢复，且相关资产需要重新分配公司。"
+              : "This action cannot be undone and related assets must be reassigned.",
+            okText: isChinese ? "确认删除" : "Delete",
+            cancelText: isChinese ? "取消" : "Cancel",
+            okType: "danger",
+          });
+          if (ok) handleDelete(company);
+        }}
+      >
+        {isChinese ? "删除" : "Delete"}
+      </Button>
     </div>
   );
 

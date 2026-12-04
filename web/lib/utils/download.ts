@@ -1,8 +1,7 @@
 "use client";
 
 import { download } from "@dootask/tools";
-import { toast } from "sonner";
-import { hosted } from "@/lib/dootask";
+import { hosted, hostToast } from "@/lib/dootask";
 import { getApiClient } from "@/lib/http/client";
 import { getStoredAuth, getStoredLocale } from "@/lib/utils/auth-storage";
 
@@ -31,6 +30,6 @@ export async function downloadWithDooTask(href: string) {
     window.open(url, "_blank", "noopener,noreferrer");
   } catch (error) {
     console.error("Download failed", error);
-    toast.error(locale === "zh" ? "下载失败，请稍后重试" : "Download failed, please try again");
+    hostToast.error(locale === "zh" ? "下载失败，请稍后重试" : "Download failed, please try again");
   }
 }

@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { toast, type ExternalToast } from "sonner";
+import type { ExternalToast } from "sonner";
 import AppAlertDialog from "@/components/common/AppAlertDialog";
+import { hostAlertDialog, hostConfirmDialog, hostToast } from "@/lib/dootask";
 
 type AlertDialogAction = {
   label: string;
@@ -57,30 +58,76 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   const showBlockingDialog = useCallback(
     (message: string, options?: BlockingOptions) => {
-      setDialogState({
-        open: true,
-        title: options?.title,
-        description: options?.description ?? message,
-        variant: options?.variant ?? "error",
-        primaryAction: options?.primaryAction,
-        secondaryAction: options?.secondaryAction,
-        acknowledgeLabel: options?.acknowledgeLabel,
-        onClose: options?.onClose,
+      const variant = options?.variant ?? "error";
+      const title =
+        options?.title ??
+        (variant === "warning"
+          ? "Warning"
+          : variant === "info"
+            ? "Notice"
+            : "Error");
+      const content = options?.description ?? message;
+      const fallback = () => {
+        setDialogState({
+          open: true,
+          title: options?.title,
+          description: content,
+          variant,
+          primaryAction: options?.primaryAction,
+          secondaryAction: options?.secondaryAction,
+          acknowledgeLabel: options?.acknowledgeLabel,
+          onClose: options?.onClose,
+        });
+      };
+
+      if (options?.secondaryAction) {
+        void hostConfirmDialog({
+          title,
+          content,
+          okText: options.primaryAction?.label ?? options.acknowledgeLabel,
+          cancelText: options.secondaryAction.label,
+          okType: variant === "error" ? "danger" : variant === "warning" ? "warning" : "primary",
+        }).then((confirmed) => {
+          if (confirmed === null) {
+            fallback();
+            return;
+          }
+          if (confirmed) {
+            options.primaryAction?.onClick?.();
+          } else {
+            options.secondaryAction?.onClick?.();
+          }
+          options.onClose?.();
+        });
+        return;
+      }
+
+      void hostAlertDialog(variant, {
+        title,
+        content,
+        okText: options?.primaryAction?.label ?? options?.acknowledgeLabel,
+      }).then((handled) => {
+        if (!handled) {
+          fallback();
+          return;
+        }
+        options?.primaryAction?.onClick?.();
+        options?.onClose?.();
       });
     },
     [],
   );
 
   const success = useCallback(
-    (message: string, options?: ExternalToast) => toast.success(message, options),
+    (message: string, options?: ExternalToast) => hostToast.success(message, options),
     [],
   );
   const info = useCallback(
-    (message: string, options?: ExternalToast) => toast.info(message, options),
+    (message: string, options?: ExternalToast) => hostToast.info(message, options),
     [],
   );
   const warning = useCallback(
-    (message: string, options?: ExternalToast) => toast.warning(message, options),
+    (message: string, options?: ExternalToast) => hostToast.warning(message, options),
     [],
   );
   const error = useCallback(
@@ -89,7 +136,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         showBlockingDialog(message, options);
         return;
       }
-      toast.error(message, options?.toastOptions);
+      hostToast.error(message, options?.toastOptions);
     },
     [showBlockingDialog],
   );

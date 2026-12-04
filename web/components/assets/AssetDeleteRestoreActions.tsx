@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useAppFeedback } from "@/components/providers/feedback-provider";
+import { confirmDialog } from "@/lib/dootask";
 import { getApiClient } from "@/lib/http/client";
 import { extractApiErrorMessage } from "@/lib/utils/api-error";
 
@@ -39,7 +40,6 @@ export default function AssetDeleteRestoreActions({
   const router = useRouter();
   const feedback = useAppFeedback();
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [restoreOpen, setRestoreOpen] = useState(false);
   const [permanentOpen, setPermanentOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [permanentConfirm, setPermanentConfirm] = useState("");
@@ -81,11 +81,19 @@ export default function AssetDeleteRestoreActions({
   };
 
   const handleRestore = async () => {
+    const ok = await confirmDialog({
+      title: isChinese ? "确认恢复资产" : "Restore asset?",
+      content: isChinese
+        ? "恢复后该资产将重新出现在列表中。"
+        : "The asset will be visible again after restoring.",
+      okText: isChinese ? "确认恢复" : "Restore",
+      cancelText: isChinese ? "取消" : "Cancel",
+    });
+    if (!ok) return;
     setSubmitting(true);
     try {
       const client = await getApiClient();
       await client.post(`/apps/asset-hub/api/assets/${assetId}/restore`);
-      setRestoreOpen(false);
       onActionComplete?.();
       router.refresh();
       feedback.success(isChinese ? "资产已恢复。" : "Asset restored.");
@@ -106,39 +114,15 @@ export default function AssetDeleteRestoreActions({
   if (isDeleted) {
     return (
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <AlertDialog open={restoreOpen} onOpenChange={setRestoreOpen}>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline">
-              {isChinese ? "恢复资产" : "Restore"}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {isChinese ? "确认恢复资产" : "Restore asset?"}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {isChinese
-                  ? "恢复后该资产将重新出现在列表中。"
-                  : "The asset will be visible again after restoring."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={submitting}>
-                {isChinese ? "取消" : "Cancel"}
-              </AlertDialogCancel>
-              <AlertDialogAction onClick={handleRestore} disabled={submitting}>
-                {submitting
-                  ? isChinese
-                    ? "处理中..."
-                    : "Restoring..."
-                  : isChinese
-                    ? "确认恢复"
-                    : "Restore"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <Button variant="outline" disabled={submitting} onClick={handleRestore}>
+          {submitting
+            ? isChinese
+              ? "处理中..."
+              : "Restoring..."
+            : isChinese
+              ? "恢复资产"
+              : "Restore"}
+        </Button>
 
         <AlertDialog open={permanentOpen} onOpenChange={setPermanentOpen}>
           <AlertDialogTrigger asChild>

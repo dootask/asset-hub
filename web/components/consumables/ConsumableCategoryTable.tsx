@@ -1,17 +1,7 @@
 "use client";
 
 import { forwardRef, useCallback, useImperativeHandle, useState, useTransition } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { confirmDialog } from "@/lib/dootask";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -185,41 +175,26 @@ const ConsumableCategoryTable = forwardRef<ConsumableCategoryTableHandle, Props>
       >
         {isChinese ? "编辑" : "Edit"}
       </Button>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-danger-text hover:text-danger-text"
-          >
-            {isChinese ? "删除" : "Delete"}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isChinese ? "确认删除类别" : "Delete category?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {isChinese
-                ? "删除后无法恢复，请确认该类别未被使用。"
-                : "This action cannot be undone. Make sure the category is not in use."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {isChinese ? "取消" : "Cancel"}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => handleDelete(category)}
-              disabled={pending}
-            >
-              {isChinese ? "确认删除" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-danger-text hover:text-danger-text"
+        disabled={pending}
+        onClick={async () => {
+          const ok = await confirmDialog({
+            title: isChinese ? "确认删除类别" : "Delete category?",
+            content: isChinese
+              ? "删除后无法恢复，请确认该类别未被使用。"
+              : "This action cannot be undone. Make sure the category is not in use.",
+            okText: isChinese ? "确认删除" : "Delete",
+            cancelText: isChinese ? "取消" : "Cancel",
+            okType: "danger",
+          });
+          if (ok) handleDelete(category);
+        }}
+      >
+        {isChinese ? "删除" : "Delete"}
+      </Button>
     </div>
   );
 

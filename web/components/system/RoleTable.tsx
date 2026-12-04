@@ -10,17 +10,7 @@ import {
   useTransition,
 } from "react";
 import { fetchUsers, selectUsers } from "@dootask/tools";
-import { hosted } from "@/lib/dootask";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { confirmDialog, hosted } from "@/lib/dootask";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,8 +84,6 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
   const [editing, setEditing] = useState<Role | null>(null);
   const [formState, setFormState] = useState<FormState>(DEFAULT_FORM);
   const [pending, startTransition] = useTransition();
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [dialogRole, setDialogRole] = useState<Role | null>(null);
   const [selectorReady, setSelectorReady] = useState(false);
   const [selectingMembers, setSelectingMembers] = useState(false);
   const [userNames, setUserNames] = useState<Record<string, string>>({});
@@ -255,20 +243,22 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
     });
   };
 
-  const openDeleteDialog = (role: Role) => {
-    setDialogRole(role);
-    setDeleteDialogOpen(true);
-  };
-
-  const handleDelete = () => {
-    if (!dialogRole) return;
+  const openDeleteDialog = async (role: Role) => {
+    const ok = await confirmDialog({
+      title: isChinese ? "删除角色" : "Delete Role",
+      content: isChinese
+        ? `确定删除 ${role.name}？`
+        : `Are you sure you want to delete ${role.name}?`,
+      okText: isChinese ? "确认删除" : "Delete",
+      cancelText: isChinese ? "取消" : "Cancel",
+      okType: "danger",
+    });
+    if (!ok) return;
     startTransition(async () => {
       try {
         const client = await getApiClient();
-        await client.delete(`/apps/asset-hub/api/system/roles/${dialogRole.id}`);
-        setRoles((prev) => prev.filter((role) => role.id !== dialogRole.id));
-        setDeleteDialogOpen(false);
-        setDialogRole(null);
+        await client.delete(`/apps/asset-hub/api/system/roles/${role.id}`);
+        setRoles((prev) => prev.filter((item) => item.id !== role.id));
         feedback.success(isChinese ? "删除成功" : "Deleted successfully");
       } catch (err) {
         const message = extractApiErrorMessage(
@@ -627,32 +617,6 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isChinese ? "删除角色" : "Delete Role"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {isChinese
-                ? `确定删除 ${dialogRole?.name ?? ""}？`
-                : `Are you sure you want to delete ${dialogRole?.name ?? ""}?`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {isChinese ? "取消" : "Cancel"}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {isChinese ? "确认删除" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 });

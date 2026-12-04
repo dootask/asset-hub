@@ -1,17 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { confirmDialog } from "@/lib/dootask";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -163,77 +153,45 @@ export default function BackupManager({ locale, initialBackups }: Props) {
       >
         {isChinese ? "下载" : "Download"}
       </Button>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={pending}
-          >
-            {isChinese ? "还原" : "Restore"}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isChinese ? "确认还原备份" : "Restore backup?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {isChinese
-                ? `确定要从备份「${backup.filename}」还原吗？当前数据将被覆盖，请在业务低峰执行。`
-                : `Restore from backup "${backup.filename}"? This will overwrite current data. Proceed during maintenance window.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {isChinese ? "取消" : "Cancel"}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-warning text-white hover:bg-warning/90"
-              onClick={() => handleRestore(backup)}
-              disabled={pending}
-            >
-              {isChinese ? "确认还原" : "Restore"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-danger-text hover:text-danger-text"
-            disabled={pending}
-          >
-            {isChinese ? "删除" : "Delete"}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isChinese ? "确认删除备份" : "Delete backup?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {isChinese
-                ? `确定要删除备份「${backup.filename}」吗？操作不可撤销。`
-                : `Delete backup "${backup.filename}"? This cannot be undone.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {isChinese ? "取消" : "Cancel"}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => handleDelete(backup)}
-              disabled={pending}
-            >
-              {isChinese ? "确认删除" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={pending}
+        onClick={async () => {
+          const ok = await confirmDialog({
+            title: isChinese ? "确认还原备份" : "Restore backup?",
+            content: isChinese
+              ? `确定要从备份「${backup.filename}」还原吗？当前数据将被覆盖，请在业务低峰执行。`
+              : `Restore from backup "${backup.filename}"? This will overwrite current data. Proceed during maintenance window.`,
+            okText: isChinese ? "确认还原" : "Restore",
+            cancelText: isChinese ? "取消" : "Cancel",
+            okType: "warning",
+          });
+          if (ok) handleRestore(backup);
+        }}
+      >
+        {isChinese ? "还原" : "Restore"}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-danger-text hover:text-danger-text"
+        disabled={pending}
+        onClick={async () => {
+          const ok = await confirmDialog({
+            title: isChinese ? "确认删除备份" : "Delete backup?",
+            content: isChinese
+              ? `确定要删除备份「${backup.filename}」吗？操作不可撤销。`
+              : `Delete backup "${backup.filename}"? This cannot be undone.`,
+            okText: isChinese ? "确认删除" : "Delete",
+            cancelText: isChinese ? "取消" : "Cancel",
+            okType: "danger",
+          });
+          if (ok) handleDelete(backup);
+        }}
+      >
+        {isChinese ? "删除" : "Delete"}
+      </Button>
     </div>
   );
 
