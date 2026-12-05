@@ -19,6 +19,9 @@ fields:
     placeholder:
       en: Select users with admin privileges
       zh: 选择具有管理员权限的用户
+    description:
+      en: Leave empty to let DooTask administrators act as admins. Restart the app after changing.
+      zh: 留空时由 DooTask 系统管理员担任管理员；修改后需重启应用生效
     type: user_select
   - name: ASSET_HUB_APPROVER_USER_IDS
     label:

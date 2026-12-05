@@ -159,7 +159,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
 export async function PUT(request: Request, { params }: RouteContext) {
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以更新耗材。" },
       { status: 403 },
@@ -214,7 +214,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
 
 export async function DELETE(request: Request, { params }: RouteContext) {
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以删除耗材。" },
       { status: 403 },

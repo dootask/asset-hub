@@ -11,6 +11,7 @@ type SessionUser = {
   id: number | string;
   nickname?: string;
   email?: string;
+  isSystemAdmin?: boolean;
 };
 
 type PermissionContextType = {
@@ -52,6 +53,7 @@ export function PermissionProvider({
         id: stored.userId,
         nickname: stored.nickname,
         email: stored.email,
+        isSystemAdmin: stored.isSystemAdmin,
       });
       setUserReady(true);
     };
@@ -65,6 +67,7 @@ export function PermissionProvider({
           id: detail.userId,
           nickname: detail.nickname,
           email: detail.email,
+          isSystemAdmin: detail.isSystemAdmin,
         });
       } else {
         setUser(null);
@@ -91,7 +94,12 @@ export function PermissionProvider({
 
   const value = useMemo(() => {
     const normalizedId = user ? Number(user.id) : null;
-    const isAdmin = normalizedId !== null ? adminUserIds.includes(normalizedId) : false;
+    const isAdmin =
+      normalizedId !== null
+        ? adminUserIds.length > 0
+          ? adminUserIds.includes(normalizedId)
+          : Boolean(user?.isSystemAdmin)
+        : false;
     const isApprover =
       normalizedId !== null ? approverUserIds.includes(normalizedId) : false;
 

@@ -33,7 +33,7 @@ export async function GET(
     );
   }
 
-  if (!isAdminUser(currentUserId)) {
+  if (!isAdminUser(user)) {
     const canRead =
       approval.applicantId === currentUserId ||
       approval.approverId === currentUserId ||

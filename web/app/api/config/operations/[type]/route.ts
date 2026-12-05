@@ -61,7 +61,7 @@ import { isAdminUser } from "@/lib/utils/permissions";
 
 async function ensureAdmin(request: Request) {
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以修改操作模板。" },
       { status: 403 },

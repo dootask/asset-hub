@@ -32,14 +32,14 @@ last_verified: v1.7.90
 
 - 菜单注入：安装后在应用区注入「资产管理 / Assets」入口。
 - 权限由安装时的环境变量配置：
-  - `ASSET_HUB_ADMIN_USER_IDS`：管理员名单。
+  - `ASSET_HUB_ADMIN_USER_IDS`：管理员名单；留空时自动回退由 DooTask 系统管理员担任。
   - `ASSET_HUB_APPROVER_USER_IDS`：审批员名单。
   - 未列入上述名单的人即普通用户。
 - `ASSET_HUB_SKIP_SEED`：是否跳过示例数据，仅在首次安装时生效。
 
 ## 不支持
 
-- 不在名单中的用户不会自动获得管理员或审批员权限，且未配置任何管理员时系统不会默认放开管理权限。
+- 配置了管理员名单后，不在名单中的用户不会自动获得管理员权限；仅在管理员名单留空时自动回退由 DooTask 系统管理员担任。
 - 数据不存外部数据库；删除 `asset-hub-data` 数据卷会导致资产与耗材数据丢失。
 
 角色与能力的整体说明见 [[asset-hub.concept]]，入口与可见性见 [[asset-hub.entry.menu-map]]。

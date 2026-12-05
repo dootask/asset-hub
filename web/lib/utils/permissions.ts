@@ -1,15 +1,31 @@
 import { appConfig } from "@/lib/config";
 import { normalizeUserId } from "@/lib/utils/user-id";
 
-export function isAdminUser(userId?: string | number | null) {
+export type AdminCheckTarget =
+  | string
+  | number
+  | { id?: string | number | null; isSystemAdmin?: boolean }
+  | null
+  | undefined;
+
+export function isAdminUser(
+  target?: AdminCheckTarget,
+  isSystemAdmin?: boolean,
+) {
   const whitelist = appConfig.permissions.adminUserIds;
-  // 当未配置任何管理员 ID 时，不视为“所有人都是管理员”，而是默认没有管理员，
-  // 以避免生产环境误开放系统管理与高危操作权限。
+  const userId = target && typeof target === "object" ? target.id : target;
   const normalized = normalizeUserId(userId);
   if (normalized === null) {
     return false;
   }
-  return whitelist.includes(normalized);
+  // 配置了管理员名单时仅名单内为管理员；留空时回退 DooTask 系统管理员。
+  if (whitelist.length > 0) {
+    return whitelist.includes(normalized);
+  }
+  if (typeof isSystemAdmin === "boolean") {
+    return isSystemAdmin;
+  }
+  return Boolean(target && typeof target === "object" && target.isSystemAdmin);
 }
 
 export function isApproverUser(userId?: string | number | null) {
@@ -24,9 +40,13 @@ export function isApproverUser(userId?: string | number | null) {
   return whitelist.includes(normalized);
 }
 
-export function canApproveUser(userId?: string | number | null) {
-  if (isAdminUser(userId)) {
+export function canApproveUser(
+  target?: AdminCheckTarget,
+  isSystemAdmin?: boolean,
+) {
+  if (isAdminUser(target, isSystemAdmin)) {
     return true;
   }
+  const userId = target && typeof target === "object" ? target.id : target;
   return isApproverUser(userId);
 }

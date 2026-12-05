@@ -46,15 +46,21 @@ function sanitizeActionPayload(payload: unknown): {
   };
 }
 
-function canApprove(approval: ApprovalRequest, userId: string) {
-  if (isAdminUser(userId)) {
+function canApprove(
+  approval: ApprovalRequest,
+  user: { id: string; isSystemAdmin?: boolean },
+) {
+  if (isAdminUser(user)) {
     return true;
   }
-  return approval.approverId === userId;
+  return approval.approverId === user.id;
 }
 
-function canCancel(approval: ApprovalRequest, userId: string) {
-  return approval.applicantId === userId || isAdminUser(userId);
+function canCancel(
+  approval: ApprovalRequest,
+  user: { id: string; isSystemAdmin?: boolean },
+) {
+  return approval.applicantId === user.id || isAdminUser(user);
 }
 
 export async function POST(request: Request, { params }: RouteContext) {
@@ -86,7 +92,7 @@ export async function POST(request: Request, { params }: RouteContext) {
 
     if (
       (payload.action === "approve" || payload.action === "reject") &&
-      !canApprove(existing, currentUser.id)
+      !canApprove(existing, currentUser)
     ) {
       return NextResponse.json(
         {
@@ -97,7 +103,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       );
     }
 
-    if (payload.action === "cancel" && !canCancel(existing, currentUser.id)) {
+    if (payload.action === "cancel" && !canCancel(existing, currentUser)) {
       return NextResponse.json(
         {
           error: "FORBIDDEN",

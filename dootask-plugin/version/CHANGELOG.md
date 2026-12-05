@@ -1,2 +1,3 @@
 ### Improved
-- Unified toasts, alert dialogs, and confirmation dialogs to use DooTask native host UI via `@dootask/tools` 3.3.0
+
+- Automatically fall back to DooTask system administrators when the Administrator list is left empty.

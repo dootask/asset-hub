@@ -85,7 +85,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const actorId = String(currentUser.id);
     const isAssignedApprover =
       existing.approverId !== null && existing.approverId === actorId;
-    const canReassign = isAdminUser(actorId) || isAssignedApprover || canApproveUser(actorId);
+    const canReassign = isAdminUser(currentUser) || isAssignedApprover || canApproveUser(currentUser);
     if (!canReassign) {
       return NextResponse.json(
         {

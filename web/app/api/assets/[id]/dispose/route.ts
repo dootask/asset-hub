@@ -11,7 +11,7 @@ export async function POST(
 ) {
   const { id } = await context.params;
   const checkUser = (await resolveRequestUser(request));
-  if (!isAdminUser(checkUser?.id)) {
+  if (!isAdminUser(checkUser)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以执行资产报废。" },
       { status: 403 },

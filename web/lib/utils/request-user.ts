@@ -9,6 +9,8 @@ export interface RequestUser {
   id: string;
   nickname?: string;
   email?: string;
+  /** 是否为 DooTask 系统管理员（users/info 的 identity 含 admin） */
+  isSystemAdmin?: boolean;
   /** DooTask 签发的应用令牌，用于以当前用户身份调用 DooTask */
   token?: string;
   locale?: string;
@@ -17,7 +19,10 @@ export interface RequestUser {
 const CACHE_TTL_MS = 60_000;
 const verified = new Map<
   string,
-  { user: Pick<RequestUser, "id" | "nickname" | "email">; expiresAt: number }
+  {
+    user: Pick<RequestUser, "id" | "nickname" | "email" | "isSystemAdmin">;
+    expiresAt: number;
+  }
 >();
 
 function bearerToken(request: Request) {
@@ -45,7 +50,7 @@ export async function resolveRequestUser(
   if (!token) {
     const fallback = appConfig.permissions.adminUserIds[0];
     if (process.env.NODE_ENV !== "production" && fallback !== undefined) {
-      return { id: String(fallback), locale };
+      return { id: String(fallback), isSystemAdmin: true, locale };
     }
     return null;
   }
@@ -65,10 +70,12 @@ export async function resolveRequestUser(
   try {
     const info = await client.getUserInfo();
     if (!info?.userid) return null;
+    const identity = (info as { identity?: unknown }).identity;
     const user = {
       id: String(info.userid),
       nickname: info.nickname,
       email: info.email,
+      isSystemAdmin: Array.isArray(identity) && identity.includes("admin"),
     };
     verified.set(token, { user, expiresAt: now + CACHE_TTL_MS });
     return { ...user, token, locale };

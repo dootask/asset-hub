@@ -61,7 +61,7 @@ export async function GET(request: Request) {
       { status: 401 },
     );
   }
-  const isAdmin = isAdminUser(currentUserId);
+  const isAdmin = isAdminUser(user);
 
   const statusParam = parseListParam<ApprovalStatus>(
     searchParams.get("status"),

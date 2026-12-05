@@ -144,7 +144,7 @@ export async function GET(_: Request, { params }: RouteContext) {
 
 export async function POST(request: Request, { params }: RouteContext) {
   const user = (await resolveRequestUser(request));
-  const isAdmin = isAdminUser(user?.id);
+  const isAdmin = isAdminUser(user);
 
   const { id } = await params;
   const consumable = getConsumableById(id);

@@ -38,7 +38,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       {
         error: "FORBIDDEN",

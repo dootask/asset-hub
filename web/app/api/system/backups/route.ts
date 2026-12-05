@@ -6,7 +6,7 @@ import { resolveRequestUser } from "@/lib/utils/request-user";
 
 async function ensureAdmin(request: Request) {
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以管理数据库备份。" },
       { status: 403 },

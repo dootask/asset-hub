@@ -46,11 +46,14 @@ export default function DooTaskBridge({ locale }: { locale?: string } = {}) {
           connectBackLayers({ onNativeBack, onPresentationChange, getPresentation }),
         );
 
+        const identity = (user as { identity?: unknown }).identity;
         const authPayload: StoredAuth = {
           userId: String(user.userid),
           nickname: user.nickname,
           email: user.email,
           locale,
+          isSystemAdmin:
+            Array.isArray(identity) && identity.includes("admin"),
         };
         setStoredAuth(authPayload);
         setStoredLocale(locale ?? null);

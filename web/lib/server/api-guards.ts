@@ -9,7 +9,7 @@ export async function ensureAdminApiAccess(
   message: string = DEFAULT_FORBIDDEN_MESSAGE,
 ) {
   const user = await resolveRequestUser(request);
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       {
         error: "FORBIDDEN",

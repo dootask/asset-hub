@@ -176,7 +176,7 @@ export async function PUT(
 ) {
   const { id } = await context.params;
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以更新资产。" },
       { status: 403 },
@@ -216,7 +216,7 @@ export async function DELETE(
 ) {
   const { id } = await context.params;
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以删除资产。" },
       { status: 403 },

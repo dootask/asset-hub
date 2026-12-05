@@ -87,7 +87,7 @@ function sanitizeOperationPayload(
 
 export async function POST(request: Request, { params }: RouteContext) {
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以录入资产操作记录。" },
       { status: 403 },

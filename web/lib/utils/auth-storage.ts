@@ -5,6 +5,7 @@ export type StoredAuth = {
   email?: string;
   nickname?: string;
   locale?: string;
+  isSystemAdmin?: boolean;
 };
 
 export const AUTH_EVENT = "asset-hub:user-updated";
@@ -24,6 +25,10 @@ export function getStoredAuth(): StoredAuth | null {
       email: typeof parsed.email === "string" ? parsed.email : undefined,
       nickname: typeof parsed.nickname === "string" ? parsed.nickname : undefined,
       locale: typeof parsed.locale === "string" ? parsed.locale : undefined,
+      isSystemAdmin:
+        typeof parsed.isSystemAdmin === "boolean"
+          ? parsed.isSystemAdmin
+          : undefined,
     };
     return auth;
   } catch {

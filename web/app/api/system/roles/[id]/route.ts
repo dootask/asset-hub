@@ -42,7 +42,7 @@ function sanitizePayload(
 
 async function ensureAdmin(request: Request) {
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以管理角色。" },
       { status: 403 },

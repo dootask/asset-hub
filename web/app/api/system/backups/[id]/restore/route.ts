@@ -5,7 +5,7 @@ import { resolveRequestUser } from "@/lib/utils/request-user";
 
 async function ensureAdmin(request: NextRequest) {
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以还原数据库。" },
       { status: 403 },

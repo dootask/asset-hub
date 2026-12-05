@@ -186,7 +186,7 @@ function sanitizePayload(payload: Partial<CreateAssetPayload>): CreateAssetPaylo
 
 export async function POST(request: Request) {
   const user = (await resolveRequestUser(request));
-  if (!isAdminUser(user?.id)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "只有系统管理员可以创建资产。" },
       { status: 403 },
