@@ -2,8 +2,8 @@ name:
   en: Asset Hub
   zh: 资产管理
 description:
-  en: Asset lifecycle management plugin for DooTask.
-  zh: 面向 DooTask 的资产全生命周期管理插件。
+  en: Asset lifecycle management app.
+  zh: 资产全生命周期管理应用。
 tags:
   - asset
   - inventory

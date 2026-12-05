@@ -25,11 +25,11 @@ export async function generateMetadata({
   const normalizedLocale = normalizeLocale(locale);
   const isChinese = normalizedLocale === "zh";
   const title = isChinese
-    ? "Asset Hub 资产管理插件"
+    ? "Asset Hub 资产管理"
     : "Asset Hub - Asset Management";
   const description = isChinese
-    ? "覆盖资产全生命周期的 DooTask 插件，提供资产、系统、审批等能力。"
-    : "DooTask plugin for end-to-end asset lifecycle management.";
+    ? "覆盖资产全生命周期管理，提供资产、系统、审批等能力。"
+    : "End-to-end asset lifecycle management.";
 
   return {
     title,

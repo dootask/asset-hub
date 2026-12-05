@@ -106,7 +106,7 @@ const HELP_SECTIONS: SectionConfig[] = [
           points: [
             "可在资产详情或操作表单里直接发起审批，请求会引用审批配置。",
             "默认审批人会按配置的候选范围（用户/角色成员）生成；候选不唯一时需手动选择。",
-            "支持添加抄送人（CC）用于可见范围与通知（仅在 DooTask 宿主内可选择）。",
+            "支持添加抄送人（CC）用于可见范围与通知（仅在工作台环境内可选择）。",
           ],
         },
         {
@@ -136,7 +136,7 @@ const HELP_SECTIONS: SectionConfig[] = [
           points: [
             "Launch approval forms from asset detail or directly inside relevant operation forms.",
             "Default approvers are derived from the configured candidate scope (users or role members); you must pick one when multiple candidates exist.",
-            "You can add CC recipients for visibility and notifications (CC selection is available in DooTask host only).",
+            "You can add CC recipients for visibility and notifications (CC selection is available in the workspace environment only).",
           ],
         },
         {
@@ -177,7 +177,7 @@ const HELP_SECTIONS: SectionConfig[] = [
           points: [
             "盘点任务支持选择范围、负责人，并记录系统量与实盘量。",
             "当库存低于安全库存时自动创建告警，并在恢复正常后自动关闭。",
-            "告警列表可快速查看待处理项目，也能联动 DooTask 待办提醒负责人。",
+            "告警列表可快速查看待处理项目，也能联动待办提醒负责人。",
           ],
         },
       ],
@@ -207,7 +207,7 @@ const HELP_SECTIONS: SectionConfig[] = [
           points: [
             "Inventory tasks capture scope, owner, and the delta between system count and physical count.",
             "Low-stock alerts fire automatically and close once stock recovers above the threshold.",
-            "Alerts can push to DooTask todos so stakeholders get timely reminders.",
+            "Alerts can push to todos so stakeholders get timely reminders.",
           ],
         },
       ],
@@ -240,7 +240,7 @@ const HELP_SECTIONS: SectionConfig[] = [
           points: [
             "只有审批人或具备审批权限的用户才能看到同意/驳回按钮。",
             "申请人随时可以撤销待审批的请求，系统管理员拥有兜底权限。",
-            "当配置允许时，管理员/具备审批权限的用户/当前审批人可在待审批阶段更换审批人（必须在候选范围内），并同步 DooTask 待办状态。",
+            "当配置允许时，管理员/具备审批权限的用户/当前审批人可在待审批阶段更换审批人（必须在候选范围内），并同步待办状态。",
           ],
         },
       ],
@@ -270,7 +270,7 @@ const HELP_SECTIONS: SectionConfig[] = [
           points: [
             "Only approvers or admins see approve/reject buttons.",
             "Applicants can cancel pending requests; admins can intervene when needed.",
-            "If enabled by config, admins/approvers (or the currently assigned approver) can reassign approvers while pending (within candidate scope) and sync DooTask todos.",
+            "If enabled by config, admins/approvers (or the currently assigned approver) can reassign approvers while pending (within candidate scope) and sync todos.",
           ],
         },
       ],
@@ -323,7 +323,7 @@ const HELP_SECTIONS: SectionConfig[] = [
         {
           title: "Roles & Approval Configs",
           points: [
-            "Roles capture business responsibilities; members can be picked via DooTask selectors.",
+            "Roles capture business responsibilities; members can be picked via user selectors.",
             "Action configs define whether an operation needs approval, default approver candidate scope (users or role members), and whether reassignment is allowed.",
             "Any updates take effect immediately for newly created approval requests.",
           ],
@@ -419,7 +419,7 @@ const HELP_SECTIONS: SectionConfig[] = [
           points: [
             "只有配置在 `ASSET_HUB_APPROVER_USER_IDS` 或管理员列表中的用户才能审批。",
             "审批权限会通过接口强校验，即使前端按钮被隐藏也无法绕过。",
-            "审批操作需要 DooTask 注入的用户上下文，确保责任可追踪。",
+            "审批操作需要宿主注入的用户上下文，确保责任可追踪。",
           ],
         },
         {
@@ -449,7 +449,7 @@ const HELP_SECTIONS: SectionConfig[] = [
           points: [
             "Only IDs listed in `ASSET_HUB_APPROVER_USER_IDS` (or admins) may approve requests.",
             "APIs enforce this regardless of what the UI shows.",
-            "Approval actions rely on the DooTask user context for accountability.",
+            "Approval actions rely on the host user context for accountability.",
           ],
         },
         {
@@ -505,10 +505,10 @@ const HELP_SECTIONS: SectionConfig[] = [
           ],
         },
         {
-          title: "为什么在浏览器直接打开地址会提示“请在 DooTask 插件环境中打开”？",
+          title: "为什么在浏览器直接打开地址会被拦截？",
           points: [
-            "Asset Hub 设计为 DooTask 插件，只支持在 DooTask 宿主环境中运行。",
-            "请从 DooTask 应用中心或项目侧边栏中打开 Asset Hub，而不是手动输入 URL。",
+            "Asset Hub 作为工作台应用运行，只支持在宿主环境中访问。",
+            "请从应用中心打开 Asset Hub，而不是手动输入 URL。",
           ],
         },
       ],
@@ -546,10 +546,10 @@ const HELP_SECTIONS: SectionConfig[] = [
           ],
         },
         {
-          title: "Why do I see “Open inside DooTask plugin” when typing the URL directly?",
+          title: "Why am I blocked when typing the URL directly in a browser?",
           points: [
-            "Asset Hub is designed to run strictly as a DooTask plugin and expects the host environment.",
-            "Launch Asset Hub from the DooTask app center or project sidebar instead of entering the URL manually.",
+            "Asset Hub runs as a workspace app and requires the host environment.",
+            "Launch Asset Hub from the app center instead of entering the URL manually.",
           ],
         },
       ],

@@ -1435,8 +1435,8 @@ export default function ApprovalRequestForm({
         ) : (
           <p className="text-sm text-muted-foreground">
             {isChinese
-              ? "仅在 DooTask 宿主内可选择抄送人。"
-              : "CC selection is available in DooTask host only."}
+              ? "仅在工作台环境内可选择抄送人。"
+              : "CC selection is available in the workspace environment only."}
           </p>
         )}
       </div>

@@ -357,7 +357,7 @@ export default function ApprovalDetailPageClient(props: {
       {approval.externalTodoId && (
         <section className="p-4 text-sm text-muted-foreground rounded-2xl bg-block">
           <p className="font-semibold">
-            {isChinese ? "DooTask 待办" : "DooTask Todo"}
+            {isChinese ? "关联待办" : "Linked Todo"}
           </p>
           <p className="mt-1">
             ID: <span className="font-mono">{approval.externalTodoId}</span>
@@ -369,7 +369,7 @@ export default function ApprovalDetailPageClient(props: {
               target="_blank"
               rel="noreferrer"
             >
-              {isChinese ? "在 DooTask 中打开" : "Open in DooTask"}
+              {isChinese ? "打开待办" : "Open Todo"}
             </a>
           ) : null}
         </section>

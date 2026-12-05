@@ -278,7 +278,7 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
     if (!selectorReady) {
       feedback.error(
         isChinese
-          ? "当前环境不支持用户选择器，请在 DooTask 内使用。"
+          ? "当前环境不支持用户选择器，请在工作台内使用。"
           : "User picker unavailable in this environment.",
       );
       return;
@@ -570,7 +570,7 @@ const RoleTable = forwardRef<RoleTableHandle, Props>(function RoleTable(
                       <span className="text-xs text-muted-foreground">
                         {isChinese
                           ? "当前环境不支持用户选择器，请在宿主中使用。"
-                          : "Picker unavailable outside DooTask host."}
+                          : "Picker unavailable outside the workspace host."}
                       </span>
                     )}
                   </div>

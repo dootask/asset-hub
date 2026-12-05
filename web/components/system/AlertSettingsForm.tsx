@@ -52,10 +52,10 @@ export default function AlertSettingsForm({ locale, initialSettings }: Props) {
     },
     {
       key: "pushEnabled" as const,
-      label: isChinese ? "推送到 DooTask 待办" : "Push to DooTask todos",
+      label: isChinese ? "推送到待办" : "Push to todos",
       description: isChinese
-        ? "若关闭，仍会在 Asset Hub 内创建告警，但不会调用 DooTask API。"
-        : "When disabled, alerts stay inside Asset Hub without calling DooTask APIs.",
+        ? "若关闭，仍会在资产管理内创建告警，但不会推送待办提醒。"
+        : "When disabled, alerts stay inside Asset Hub without pushing todo reminders.",
     },
   ];
 

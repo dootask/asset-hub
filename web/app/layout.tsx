@@ -6,9 +6,9 @@ import { FeedbackProvider } from "@/components/providers/feedback-provider";
 import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
-  title: "Asset Hub 资产管理插件",
+  title: "Asset Hub 资产管理",
   description:
-    "Asset Hub 是 DooTask 的资产管理插件，提供资产全生命周期管理能力。",
+    "Asset Hub 资产管理应用，提供资产全生命周期管理能力。",
 };
 
 export default function RootLayout({
