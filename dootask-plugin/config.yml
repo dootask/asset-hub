@@ -8,6 +8,9 @@ tags:
   - asset
   - inventory
   - 资产管理
+categories:
+  - admin
+  - finance
 author: DooTask
 github: https://github.com/dootask/asset-hub
 
