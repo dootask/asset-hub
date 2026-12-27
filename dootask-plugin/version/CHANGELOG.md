@@ -1,3 +1,3 @@
-### Improved
-
-- Automatically fall back to DooTask system administrators when the Administrator list is left empty.
+## Improved
+- Added light and dark mode app preview screenshots for the DooTask App Store
+- Updated app category classification for easier discovery
