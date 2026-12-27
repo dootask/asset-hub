@@ -2,8 +2,8 @@ name:
   en: Asset Hub
   zh: 资产管理
 description:
-  en: Full-lifecycle asset and consumable management with loans, approvals, audits, and stock alerts.
-  zh: 企业资产与耗材全生命周期管理，支持领用借还、审批流转、盘点与库存预警。
+  en: "Know where every device and supply sits: online loans, overdue pings, low-stock alerts, and audits."
+  zh: 摸清设备与耗材家底：在线领用借还、逾期自动催还、低库存预警及实盘核销。
 tags:
   - asset
   - inventory
