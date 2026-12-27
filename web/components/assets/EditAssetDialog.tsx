@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/compat/navigation";
 import { useState } from "react";
 import { Calendar as CalendarIcon, Pencil } from "lucide-react";
 import {

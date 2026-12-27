@@ -40,3 +40,8 @@ export interface SystemVersionInfo {
   };
 }
 
+export interface AlertSettings {
+  alertsEnabled: boolean;
+  pushEnabled: boolean;
+}
+

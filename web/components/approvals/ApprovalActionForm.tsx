@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useId } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/compat/navigation";
 import type { ApprovalAction, ApprovalRequest, ApprovalType } from "@/lib/types/approval";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

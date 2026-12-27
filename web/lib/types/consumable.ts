@@ -96,3 +96,19 @@ export interface CreateConsumableCategoryPayload {
   description?: string;
   unit?: string;
 }
+
+export interface ConsumableListResult {
+  items: Consumable[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface ConsumableStockStats {
+  total: number;
+  inStock: number;
+  lowStock: number;
+  outOfStock: number;
+  reserved: number;
+  archived: number;
+}

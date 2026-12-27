@@ -1,7 +1,5 @@
 import type {
   ConsumableOperationAuditQuery,
-} from "@/lib/repositories/consumable-operations";
-import type {
   ConsumableOperationStatus,
   ConsumableOperationType,
 } from "@/lib/types/consumable-operation";

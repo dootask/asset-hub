@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/compat/navigation";
 import { segmentClass, segmentListClass } from "@/components/ui/controls";
 
 const RANGE_OPTIONS = [

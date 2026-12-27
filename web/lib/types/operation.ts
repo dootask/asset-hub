@@ -62,3 +62,9 @@ export interface CreateAssetOperationPayload {
   status?: AssetOperationStatus;
   metadata?: Record<string, unknown>;
 }
+
+export type OperationStats = {
+  type: AssetOperationType;
+  total: number;
+  pending: number;
+};

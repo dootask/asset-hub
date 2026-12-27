@@ -74,3 +74,24 @@ export interface ConsumableOperationAuditEntry extends ConsumableOperation {
   keeper?: string | null;
   location?: string | null;
 }
+
+export interface ConsumableOperationAuditQuery {
+  types?: ConsumableOperationType[];
+  statuses?: ConsumableOperationStatus[];
+  consumableId?: string;
+  keeper?: string;
+  actor?: string;
+  keyword?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ConsumableOperationAuditSummary {
+  totalOperations: number;
+  pendingOperations: number;
+  inboundQuantity: number;
+  outboundQuantity: number;
+  netQuantity: number;
+}

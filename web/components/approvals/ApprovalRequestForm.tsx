@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useId } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/compat/navigation";
 import {
   APPROVAL_TYPES,
   type ApprovalRequest,

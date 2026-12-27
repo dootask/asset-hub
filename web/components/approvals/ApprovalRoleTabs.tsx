@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/compat/navigation";
 import { getUserInfo } from "@dootask/tools";
 import { segmentClass, segmentListClass } from "@/components/ui/controls";
 import { useAppFeedback } from "@/components/providers/feedback-provider";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/compat/navigation";
 import { useState } from "react";
 import { Pencil } from "lucide-react";
 import type { Consumable, ConsumableCategory } from "@/lib/types/consumable";

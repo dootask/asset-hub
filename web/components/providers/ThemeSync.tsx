@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSearchParams } from "next/navigation";
-import { useTheme } from "next-themes";
+import { useSearchParams } from "@/lib/compat/navigation";
+import { useTheme } from "@/lib/compat/theme";
 
 export function ThemeSync() {
   const searchParams = useSearchParams();

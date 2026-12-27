@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/compat/navigation";
 import { useCallback, useMemo, useState } from "react";
 import FilterPanel from "@/components/filters/FilterPanel";
 import { Button } from "@/components/ui/button";

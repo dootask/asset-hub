@@ -1,8 +1,8 @@
 "use client";
 
 import { forwardRef, useImperativeHandle, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useRouter } from "@/lib/compat/navigation";
+import Link from "@/lib/compat/link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

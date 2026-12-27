@@ -4,7 +4,7 @@
 // 筛选生效（地址栏参数变了）后在手机上自动收起，直接看到结果。
 
 import { useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/compat/navigation";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 

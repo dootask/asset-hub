@@ -1,32 +1,43 @@
 # syntax=docker/dockerfile:1.6
 
-FROM node:20 AS builder
-WORKDIR /app
+FROM node:22-alpine AS web-builder
+WORKDIR /src/web
 RUN corepack enable pnpm
 
 COPY web/package.json web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY web .
-ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
-FROM node:20-slim AS runner
+FROM golang:1.25-bookworm AS go-builder
+WORKDIR /src
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY cmd ./cmd
+COPY internal ./internal
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/asset-hub ./cmd/asset-hub
+
+FROM alpine:3.20 AS runner
 WORKDIR /app
+
+RUN apk add --no-cache ca-certificates tzdata \
+ && addgroup -S app \
+ && adduser -S -G app app \
+ && mkdir -p /app/data/uploads /app/data/backups /app/public \
+ && chown -R app:app /app
+
+COPY --from=go-builder --chown=app:app /out/asset-hub /app/asset-hub
+COPY --from=web-builder --chown=app:app /src/web/dist /app/public
+
 ENV NODE_ENV=production \
     PORT=3000 \
-    NEXT_TELEMETRY_DISABLED=1
+    ASSET_HUB_DB_PATH=/app/data/asset-hub.db \
+    ASSET_HUB_STATIC_DIR=/app/public
 
-RUN apt-get update && apt-get install -y --no-install-recommends cron curl ca-certificates && rm -rf /var/lib/apt/lists/*
-
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/next.config.ts ./next.config.ts
-COPY --from=builder /app/next-intl.config.ts ./next-intl.config.ts
-COPY start.sh /start.sh
-RUN chmod +x /start.sh
-
+USER app
 EXPOSE 3000
-CMD ["/start.sh"]
+
+ENTRYPOINT ["/app/asset-hub"]

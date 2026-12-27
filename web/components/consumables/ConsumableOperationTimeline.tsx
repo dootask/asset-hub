@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/compat/link";
 import clsx from "clsx";
 import ApprovalStatusBadge from "@/components/approvals/ApprovalStatusBadge";
 import type { ConsumableOperation } from "@/lib/types/consumable-operation";

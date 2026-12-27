@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/compat/navigation";
 import { Button } from "@/components/ui/button";
 import type { ConsumableInventoryTaskStatus } from "@/lib/types/consumable-inventory";
 import { getApiClient } from "@/lib/http/client";

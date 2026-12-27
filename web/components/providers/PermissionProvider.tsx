@@ -6,6 +6,8 @@ import {
   getStoredAuth,
   type StoredAuth,
 } from "@/lib/utils/auth-storage";
+import { getApiClient } from "@/lib/http/client";
+import { hosted } from "@/lib/dootask";
 
 type SessionUser = {
   id: number | string;
@@ -25,19 +27,27 @@ type PermissionContextType = {
 
 const PermissionContext = createContext<PermissionContextType | null>(null);
 
-type Props = {
-  children: React.ReactNode;
-  adminUserIds: number[];
-  approverUserIds: number[];
+type MeResponse = {
+  data: {
+    id: number;
+    nickname?: string;
+    email?: string;
+    isAdmin?: boolean;
+    isApprover?: boolean;
+    isSystemAdmin?: boolean;
+  };
 };
 
-export function PermissionProvider({
-  children,
-  adminUserIds,
-  approverUserIds,
-}: Props) {
+type Props = {
+  children: React.ReactNode;
+};
+
+export function PermissionProvider({ children }: Props) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [userReady, setUserReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isApprover, setIsApprover] = useState(false);
+  const [authTick, setAuthTick] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -46,7 +56,6 @@ export function PermissionProvider({
       const stored = getStoredAuth();
       if (!stored) {
         setUser(null);
-        setUserReady(false);
         return;
       }
       setUser({
@@ -55,7 +64,6 @@ export function PermissionProvider({
         email: stored.email,
         isSystemAdmin: stored.isSystemAdmin,
       });
-      setUserReady(true);
     };
 
     readStoredUser();
@@ -72,7 +80,7 @@ export function PermissionProvider({
       } else {
         setUser(null);
       }
-      setUserReady(true);
+      setAuthTick((t) => t + 1);
     };
 
     window.addEventListener(AUTH_EVENT, handleUserUpdated);
@@ -81,37 +89,61 @@ export function PermissionProvider({
     };
   }, []);
 
-  // Fallback: if user not ready after 3s, assume guest/not-micro-env
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (userReady) return;
-    
-    // Note: In AppShell this was tied to isMicroEnv, but here we simplify
-    // We just want to ensure userReady eventually becomes true so UI doesn't stick in loading
+    let cancelled = false;
+    async function resolveFromBackend() {
+      const inHost = await hosted();
+      if (cancelled) return;
+      if (!inHost) {
+        setUserReady(true);
+        return;
+      }
+      try {
+        const client = await getApiClient();
+        const resp = await client.get<MeResponse>("/apps/asset-hub/api/me", {
+          headers: { "Cache-Control": "no-cache" },
+        });
+        if (cancelled) return;
+        const data = resp.data?.data;
+        if (data && data.id) {
+          setUser({
+            id: String(data.id),
+            nickname: data.nickname,
+            email: data.email,
+            isSystemAdmin: data.isSystemAdmin,
+          });
+          setIsAdmin(Boolean(data.isAdmin));
+          setIsApprover(Boolean(data.isApprover));
+          setUserReady(true);
+        }
+      } catch {
+        // Wait for DooTaskBridge or fallback timer
+      }
+    }
+    void resolveFromBackend();
+    return () => {
+      cancelled = true;
+    };
+  }, [authTick]);
+
+  // Fallback so UI never hangs indefinitely
+  useEffect(() => {
+    if (typeof window === "undefined" || userReady) return;
     const timer = window.setTimeout(() => setUserReady(true), 3000);
     return () => window.clearTimeout(timer);
   }, [userReady]);
 
-  const value = useMemo(() => {
-    const normalizedId = user ? Number(user.id) : null;
-    const isAdmin =
-      normalizedId !== null
-        ? adminUserIds.length > 0
-          ? adminUserIds.includes(normalizedId)
-          : Boolean(user?.isSystemAdmin)
-        : false;
-    const isApprover =
-      normalizedId !== null ? approverUserIds.includes(normalizedId) : false;
-
-    return {
+  const value = useMemo<PermissionContextType>(
+    () => ({
       user,
       userReady,
       isAdmin,
       isApprover,
-      adminUserIds,
-      approverUserIds,
-    };
-  }, [user, userReady, adminUserIds, approverUserIds]);
+      adminUserIds: [],
+      approverUserIds: [],
+    }),
+    [user, userReady, isAdmin, isApprover],
+  );
 
   return (
     <PermissionContext.Provider value={value}>

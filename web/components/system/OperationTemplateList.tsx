@@ -8,7 +8,7 @@ import type {
   OperationTemplateFieldWidget,
 } from "@/lib/types/operation-template";
 import type { ActionConfig } from "@/lib/types/action-config";
-import type { OperationStats } from "@/lib/repositories/asset-operations";
+import type { OperationStats } from "@/lib/types/operation";
 import type { Role } from "@/lib/types/system";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";

@@ -7,27 +7,34 @@
 Asset Hub 是 DooTask 的资产管理插件，提供资产与耗材的全生命周期管理能力（系统管理、资产管理、耗材管理、审批流程等）。
 
 **技术栈：**
-- **Web 应用：** Next.js (App Router) + React + TypeScript + Tailwind CSS + shadcn/ui
-- **数据库：** SQLite (better-sqlite3)，仅服务端访问
+- **后端：** Go 单二进制（`cmd/asset-hub` + `internal/`），纯 Go SQLite（`modernc.org/sqlite`）、`excelize/v2` Excel 导入导出、内置定时调度器（`robfig/cron/v3`）与静态资源 `.br`/`.gz` 协商服务
+- **前端：** React 19 + TypeScript + Vite SPA + Tailwind CSS v4 + Radix UI / shadcn/ui + TanStack Table
+- **数据库：** SQLite（WAL + `busy_timeout=5000` + `foreign_keys=ON`），默认路径 `/app/data/asset-hub.db`
 - **宿主集成：** 通过 `@dootask/tools` 与 DooTask 通信
 
 **目录结构：**
-- `web/` - Next.js 主应用（页面、API 路由、业务逻辑）
+- `cmd/asset-hub/` - Go 单二进制服务入口
+- `internal/` - Go 后端核心模块（`config`、`db`、`model`、`repo`、`auth`、`dootask`、`service`、`xlsx`、`scheduler`、`static`、`httpapi`）
+- `web/` - Vite SPA 前端（`src/` 页面、`components/`、`lib/`、`messages/` 中英文词典）
 - `dootask-plugin/` - DooTask 插件配置与元数据（不含业务逻辑）
-- `docs/rules/` - 权威的设计规则与约束文档
+- `docs/` - 设计规范与预览图
 
 ## 常用命令
 
-所有命令在 `web/` 目录下执行：
+Go 后端（仓库根目录）：
 
 ```bash
-pnpm install          # 安装依赖
-pnpm migrate          # 运行 SQLite 迁移与种子数据
-pnpm dev              # 启动开发服务器 http://localhost:3000/apps/asset-hub/zh
-pnpm build            # 生产构建
-pnpm lint             # ESLint 检查
-pnpm test             # Vitest 单元测试
-pnpm test:e2e         # Playwright 端到端测试（需要 DooTask 宿主配置）
+go test -race ./...              # 运行 Go 单元测试（覆盖迁移、401/403 鉴权、核心业务、Excel、静态头）
+go build ./cmd/asset-hub         # 编译单二进制后端
+```
+
+Vite 前端（`web/` 目录下）：
+
+```bash
+pnpm install                     # 安装依赖
+pnpm dev                         # 启动前端开发服务器（代理 /apps/asset-hub/api 到后端）
+pnpm typecheck                   # TypeScript 类型检查（tsc --noEmit）
+pnpm build                       # 生产构建并自动生成 .br/.gz 预压缩产物
 ```
 
 安装 shadcn/ui 组件：
@@ -39,38 +46,40 @@ pnpm dlx shadcn@latest add <component>
 
 ### URL 前缀约束
 
-**所有页面和 API 必须挂载在 `/apps/asset-hub` 前缀下**，通过 Next.js basePath 配置实现。
-
 - 页面：`/apps/asset-hub/{locale}/...`（locale 支持 `zh`、`en`）
-- API：`/apps/asset-hub/api/...`
+- API：同时兼容 `/apps/asset-hub/api/...` 与 `/api/...`
 
 ### 路由结构
 
-- `app/[locale]/` - 国际化页面
+- 前端 `web/src/App.tsx` + `web/src/pages/` - React Router 国际化页面
   - `/` - 首页仪表盘
   - `/assets/list` - 资产列表
-  - `/assets/[id]` - 资产详情（含操作时间线）
+  - `/assets/:id` - 资产详情（含操作时间线）
   - `/assets/import-export` - 资产导入/导出
   - `/consumables/...` - 耗材管理
-  - `/system/...` - 系统管理（公司、角色、审批配置、告警）
-- `app/api/` - Route Handlers
-  - `/api/assets` - 资产 CRUD
-  - `/api/consumables` - 耗材 CRUD
-  - `/api/approvals` - 审批流程
-  - `/api/system/...` - 系统配置
+  - `/system/...` - 系统管理（公司、角色、审批配置、告警、备份、报表）
+- 后端 `internal/httpapi/` - Go HTTP API 路由
+  - `/api/health` - 健康检查（公开）
+  - `/api/me` - 当前登录用户与权限（需 Bearer Token）
+  - `/api/assets/...` - 资产 CRUD、分类、盘点、借用、导入/导出
+  - `/api/consumables/...` - 耗材 CRUD、分类、操作、告警、盘点、导入/导出
+  - `/api/approvals/...` - 审批流程与导出
+  - `/api/system/...` - 公司、角色、配置、备份/恢复、自定义报表
 
 ### 数据层
 
 ```
-lib/db/            - 数据库连接与表结构定义
-lib/repositories/  - 数据访问层（CRUD 操作）
-lib/services/      - 业务逻辑层
-lib/types/         - TypeScript 类型定义
+internal/db/        - SQLite 连接、20 张表结构、幂等迁移与种子数据
+internal/repo/      - 数据访问层（CRUD 与统计查询）
+internal/service/   - 业务逻辑层（审批人解析、通知机器人、逾期扫描、短链下载、报表执行）
+internal/xlsx/      - Excel 导入导出与模板生成
+internal/static/    - SPA 静态资源托管（.br/.gz 协商、缓存头、路径穿越防护）
+internal/scheduler/ - 内置 Cron 定时调度（替代原容器内 cron + start.sh）
+web/lib/types/      - 前端 TypeScript 领域类型定义
 ```
 
-- **Repository 模式：** 所有数据库操作通过 `lib/repositories/` 进行
-- **仅服务端：** SQLite 访问仅限于 Route Handlers 或 server 组件
-- **类型共享：** `lib/types/` 中的领域类型在客户端和服务端共用
+- **Repository 模式：** 所有数据库操作通过 `internal/repo/` 进行
+- **严格 401/403 鉴权：** 除健康检查、随机短链下载（`GET /api/downloads/{id}`）、公开上传预览（`GET /api/uploads/{id}`）及带合法 `x-cron-secret` 的逾期扫描外，所有 `/api/*` 在无有效 Token 时严格返回 `401`；管理员接口对非管理员严格返回 `403`
 
 ### 审批系统
 
@@ -90,16 +99,16 @@ lib/types/         - TypeScript 类型定义
 2. **Approver**（`ASSET_HUB_APPROVER_USER_IDS`）：可执行审批
 3. **User**：可提交申请、查看自己的数据
 
-权限检查：`lib/utils/permissions.ts` 提供 `isAdminUser()`、`isApproverUser()`、`canApproveUser()` 工具函数。
+权限检查：`internal/auth/auth.go` 提供 `IsAdmin`、`IsApprover`、`CanApprove` 服务端鉴权，前端通过 `GET /apps/asset-hub/api/me`（`PermissionProvider.tsx`）获取权威权限状态。
 
 ### DooTask 集成
 
-- `@dootask/tools` 2.x：`components/providers/DooTaskBridge.tsx` 同步当前用户（仅供界面展示）与主题；`lib/dootask.ts` 的 `hosted()` 判断是否在 DooTask 里
-- 身份：前端请求带 `Authorization: Bearer <应用令牌>`（`lib/http/client.ts`），后端 `resolveRequestUser()`（`lib/utils/request-user.ts`）向 DooTask 验证得到用户，不信任客户端自报的用户 ID；非生产环境没带令牌时回退到第一个管理员
+- `@dootask/tools` 2.x：`web/components/providers/DooTaskBridge.tsx` 同步当前用户（仅供界面展示）与主题；`web/lib/dootask.ts` 的 `hosted()` 判断是否在 DooTask 里
+- 身份：前端请求带 `Authorization: Bearer <应用令牌>`（`web/lib/http/client.ts`），后端 `internal/auth/auth.go` 向 DooTask 验证得到用户，不信任客户端自报的用户 ID，无合法 Token 一律返回 `401`
 - 主程序接口白名单在 `dootask-plugin/version/config.yml` 的 `permissions`，用到新接口要登记
-- 下载：`downloadWithDooTask()` 先换 60 秒有效的下载链接（`lib/server/download-link.ts`），再交给 DooTask 下载
-- 通知：审批用当前用户令牌调用 `dialog/msg/sendbot`；逾期提醒由定时任务（带 `x-cron-secret`）触发，用「资产管理」通知机器人的令牌发送（`lib/services/notify-bot.ts`）
-- 消息卡片：`lib/services/message-cards.ts`，打开首页入口并带 `?asset=` / `?approval=`，由 `proxy.ts` 转到详情页
+- 下载：`downloadWithDooTask()` 先换 60 秒有效的下载链接（`internal/service/download_link.go`），再交给 DooTask 下载
+- 通知：审批用当前用户令牌调用 `dialog/msg/sendbot`；逾期提醒由 Go 内置调度器（`internal/scheduler/scheduler.go`）或带合法 `x-cron-secret` 的 API 触发，用「资产管理」通知机器人的令牌发送（`internal/service/notify_bot.go`）
+- 消息卡片：`internal/dootask/client.go`，打开首页入口并带 `?asset=` / `?approval=`，由 `internal/static/static.go` 转到详情页
 
 ## 关键约束
 
@@ -107,9 +116,9 @@ lib/types/         - TypeScript 类型定义
 
 2. **路由国际化：** 所有页面路由必须包含 `{locale}` 段，支持 `zh`、`en`。
 
-3. **主题处理：** 从 URL 参数 `theme` 获取主题；包含 `dark` 则为深色模式，由 `next-themes` 驱动。
+3. **主题处理：** 从 URL 参数 `theme` 获取主题；包含 `dark` 则为深色模式，由 `web/index.html` 首屏防白闪脚本与 `web/lib/compat/theme.tsx` 驱动。
 
-4. **无独立后端：** 所有 API 使用 Next.js Route Handlers（`app/api/**/route.ts`），不使用 Express/Koa。
+4. **单进程轻量交付：** 后端为单一静态 Go 二进制，直接托管 Vite 构建的预压缩静态前端与内置定时调度，严禁引入 Node 运行时或系统 cron 到生产镜像。
 
 ## 交互规范
 
