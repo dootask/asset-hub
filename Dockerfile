@@ -24,20 +24,16 @@ FROM alpine:3.20 AS runner
 WORKDIR /app
 
 RUN apk add --no-cache ca-certificates tzdata \
- && addgroup -S app \
- && adduser -S -G app app \
- && mkdir -p /app/data/uploads /app/data/backups /app/public \
- && chown -R app:app /app
+ && mkdir -p /app/data/uploads /app/data/backups /app/public
 
-COPY --from=go-builder --chown=app:app /out/asset-hub /app/asset-hub
-COPY --from=web-builder --chown=app:app /src/web/dist /app/public
+COPY --from=go-builder /out/asset-hub /app/asset-hub
+COPY --from=web-builder /src/web/dist /app/public
 
 ENV NODE_ENV=production \
     PORT=3000 \
     ASSET_HUB_DB_PATH=/app/data/asset-hub.db \
     ASSET_HUB_STATIC_DIR=/app/public
 
-USER app
 EXPOSE 3000
 
 ENTRYPOINT ["/app/asset-hub"]
