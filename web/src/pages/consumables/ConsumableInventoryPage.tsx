@@ -5,6 +5,7 @@ import { useRefreshCounter } from "@/lib/compat/navigation";
 import PageHeader from "@/components/layout/PageHeader";
 import ConsumableInventoryCreateDialog from "@/components/consumables/ConsumableInventoryCreateDialog";
 import AdminOnly from "@/components/auth/AdminOnly";
+import { usePermissions } from "@/components/providers/PermissionProvider";
 import { getApiClient } from "@/lib/http/client";
 import type { ConsumableCategory } from "@/lib/types/consumable";
 import type { ConsumableInventoryTaskSummary } from "@/lib/types/consumable-inventory";
@@ -26,12 +27,14 @@ function getStatusLabel(status: string, locale: string) {
 export default function ConsumableInventoryPage() {
   const { locale = "en" } = useParams();
   const isChinese = locale === "zh";
+  const { isAdmin, userReady } = usePermissions();
   const refreshTick = useRefreshCounter();
   const [tasks, setTasks] = useState<ConsumableInventoryTaskSummary[]>([]);
   const [categories, setCategories] = useState<ConsumableCategory[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    if (!userReady || !isAdmin) return;
     let cancelled = false;
     async function load() {
       try {
@@ -57,7 +60,23 @@ export default function ConsumableInventoryPage() {
     return () => {
       cancelled = true;
     };
-  }, [refreshTick]);
+  }, [refreshTick, userReady, isAdmin]);
+
+  if (!userReady) {
+    return (
+      <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
+        {isChinese ? "加载中..." : "Loading..."}
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="p-12 text-center text-sm text-muted-foreground rounded-2xl bg-block">
+        {isChinese ? "仅系统管理员可访问耗材盘点任务。" : "Admins only."}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

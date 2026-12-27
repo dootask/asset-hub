@@ -11,6 +11,7 @@ import type { ConsumableCategory } from "@/lib/types/consumable";
 import type { Company } from "@/lib/types/system";
 import { getApiClient } from "@/lib/http/client";
 import AdminOnly from "@/components/auth/AdminOnly";
+import { usePermissions } from "@/components/providers/PermissionProvider";
 import { extractApiErrorMessage } from "@/lib/utils/api-error";
 import ConsumableDeleteRestoreActions from "@/components/consumables/ConsumableDeleteRestoreActions";
 import { stripDeletedSuffix } from "@/lib/utils/asset-number";
@@ -33,6 +34,7 @@ function buildSearchParams(searchParams: URLSearchParams): SearchParams {
 export default function ConsumableRecycleBinPage() {
   const { locale = "en" } = useParams();
   const isChinese = locale === "zh";
+  const { isAdmin, userReady } = usePermissions();
   const searchParams = useSearchParams();
   const [categories, setCategories] = useState<ConsumableCategory[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -64,6 +66,7 @@ export default function ConsumableRecycleBinPage() {
   );
 
   useEffect(() => {
+    if (!userReady || !isAdmin) return;
     let cancelled = false;
     async function loadDictionaries() {
       try {
@@ -87,9 +90,10 @@ export default function ConsumableRecycleBinPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userReady, isAdmin]);
 
   useEffect(() => {
+    if (!userReady || !isAdmin) return;
     let cancelled = false;
     async function loadConsumables() {
       setLoading(true);
@@ -139,7 +143,7 @@ export default function ConsumableRecycleBinPage() {
     return () => {
       cancelled = true;
     };
-  }, [resolvedSearchParams, isChinese, refreshKey]);
+  }, [resolvedSearchParams, isChinese, refreshKey, userReady, isAdmin]);
 
   const buildQueryParams = () => {
     const params = new URLSearchParams();

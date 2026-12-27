@@ -3,6 +3,7 @@ package repo
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/dootask/asset-hub/internal/model"
@@ -29,6 +30,7 @@ type UpdateConsumableInventoryEntryInput struct {
 
 type UpdateConsumableInventoryTaskPayload struct {
 	Status  string
+	Actor   string
 	Entries []UpdateConsumableInventoryEntryInput
 }
 
@@ -270,21 +272,41 @@ func (s *Store) CreateConsumableInventoryTask(payload CreateConsumableInventoryT
 }
 
 func (s *Store) UpdateConsumableInventoryTask(id string, payload UpdateConsumableInventoryTaskPayload) (*model.ConsumableInventoryTaskDetail, error) {
-	existing, err := s.GetConsumableInventoryTask(id)
-	if err != nil || existing == nil {
-		return nil, err
-	}
-	shouldRefresh := len(payload.Entries) > 0 && payload.Status != "completed"
-
 	tx, err := s.DB.Begin()
 	if err != nil {
 		return nil, err
 	}
+
+	var taskName, curTaskStatus string
+	var taskOwner sql.NullString
+	err = tx.QueryRow(
+		`SELECT name, owner, status FROM consumable_inventory_tasks WHERE id = ? LIMIT 1`,
+		id,
+	).Scan(&taskName, &taskOwner, &curTaskStatus)
+	if err == sql.ErrNoRows {
+		_ = tx.Rollback()
+		return nil, nil
+	}
+	if err != nil {
+		_ = tx.Rollback()
+		return nil, err
+	}
+
+	if curTaskStatus == "completed" && len(payload.Entries) > 0 {
+		_ = tx.Rollback()
+		return nil, errors.New("盘点任务已完成，无法修改盘点条目。")
+	}
+
 	for _, entry := range payload.Entries {
 		var taskID, curStatus string
 		var expQ, expR int
-		err := tx.QueryRow(`SELECT task_id, expected_quantity, expected_reserved, status FROM consumable_inventory_entries WHERE id = ? LIMIT 1`, entry.ID).
-			Scan(&taskID, &expQ, &expR, &curStatus)
+		var curActQ, curActR sql.NullInt64
+		var curNote sql.NullString
+		err := tx.QueryRow(
+			`SELECT task_id, expected_quantity, expected_reserved, actual_quantity, actual_reserved, note, status
+			 FROM consumable_inventory_entries WHERE id = ? LIMIT 1`,
+			entry.ID,
+		).Scan(&taskID, &expQ, &expR, &curActQ, &curActR, &curNote, &curStatus)
 		if err == sql.ErrNoRows {
 			_ = tx.Rollback()
 			return nil, errors.New("盘点记录不存在")
@@ -297,48 +319,241 @@ func (s *Store) UpdateConsumableInventoryTask(id string, payload UpdateConsumabl
 			_ = tx.Rollback()
 			return nil, errors.New("记录不属于当前盘点任务")
 		}
-		var actQ, actR, varQ, varR, noteVal any
-		if entry.ActualQuantity != nil {
-			actQ = *entry.ActualQuantity
-			varQ = *entry.ActualQuantity - expQ
+
+		nextActQ := nullIntPtr(curActQ)
+		if entry.HasActualQuantity {
+			if entry.ActualQuantity != nil && *entry.ActualQuantity < 0 {
+				_ = tx.Rollback()
+				return nil, errors.New("实盘数量不可为负数")
+			}
+			nextActQ = entry.ActualQuantity
 		}
-		if entry.ActualReserved != nil {
-			actR = *entry.ActualReserved
-			varR = *entry.ActualReserved - expR
+		nextActR := nullIntPtr(curActR)
+		if entry.HasActualReserved {
+			if entry.ActualReserved != nil && *entry.ActualReserved < 0 {
+				_ = tx.Rollback()
+				return nil, errors.New("实盘预留数量不可为负数")
+			}
+			nextActR = entry.ActualReserved
 		}
-		if entry.Note != nil && strings.TrimSpace(*entry.Note) != "" {
-			noteVal = strings.TrimSpace(*entry.Note)
+		nextNote := nullStrPtr(curNote)
+		if entry.HasNote {
+			if entry.Note != nil && strings.TrimSpace(*entry.Note) != "" {
+				trimmed := strings.TrimSpace(*entry.Note)
+				nextNote = &trimmed
+			} else {
+				nextNote = nil
+			}
 		}
-		nextStatus := "recorded"
-		if entry.ActualQuantity == nil && entry.ActualReserved == nil && (!entry.HasNote || entry.Note == nil) {
-			nextStatus = curStatus
+
+		var actQVal, actRVal, varQVal, varRVal, noteVal any
+		if nextActQ != nil {
+			actQVal = *nextActQ
+			varQVal = *nextActQ - expQ
+		}
+		if nextActR != nil {
+			actRVal = *nextActR
+			varRVal = *nextActR - expR
+		}
+		if nextNote != nil {
+			noteVal = *nextNote
+		}
+		nextStatus := "pending"
+		if nextActQ != nil {
+			nextStatus = "recorded"
 		}
 		if _, err := tx.Exec(
 			`UPDATE consumable_inventory_entries
 			 SET actual_quantity = ?, actual_reserved = ?, variance_quantity = ?, variance_reserved = ?,
 			     note = ?, status = ?, updated_at = datetime('now')
 			 WHERE id = ?`,
-			actQ, actR, varQ, varR, noteVal, nextStatus, entry.ID,
+			actQVal, actRVal, varQVal, varRVal, noteVal, nextStatus, entry.ID,
 		); err != nil {
 			_ = tx.Rollback()
 			return nil, err
 		}
 	}
-	if payload.Status != "" && payload.Status != existing.Status {
-		if _, err := tx.Exec(`UPDATE consumable_inventory_tasks SET status = ?, updated_at = datetime('now') WHERE id = ?`, payload.Status, id); err != nil {
+
+	var unrecordedCount int
+	if err := tx.QueryRow(
+		`SELECT COUNT(1) FROM consumable_inventory_entries WHERE task_id = ? AND actual_quantity IS NULL`,
+		id,
+	).Scan(&unrecordedCount); err != nil {
+		_ = tx.Rollback()
+		return nil, err
+	}
+
+	nextTaskStatus := curTaskStatus
+	if payload.Status != "" {
+		nextTaskStatus = payload.Status
+	} else if len(payload.Entries) > 0 && curTaskStatus != "completed" && unrecordedCount == 0 {
+		nextTaskStatus = "completed"
+	}
+
+	var alertSnapshots []AlertSnapshot
+	if curTaskStatus != "completed" && nextTaskStatus == "completed" {
+		if unrecordedCount > 0 {
+			_ = tx.Rollback()
+			return nil, fmt.Errorf("仍有 %d 条耗材未录入实盘数量，无法标记为已完成。", unrecordedCount)
+		}
+
+		type invEntryRow struct {
+			id           string
+			consumableID string
+			expQ, expR   int
+			actQ         int
+			actR         sql.NullInt64
+			varQ         sql.NullInt64
+			note         sql.NullString
+		}
+		rows, err := tx.Query(
+			`SELECT id, consumable_id, expected_quantity, expected_reserved, actual_quantity, actual_reserved, variance_quantity, note
+			 FROM consumable_inventory_entries WHERE task_id = ? ORDER BY id`,
+			id,
+		)
+		if err != nil {
+			_ = tx.Rollback()
+			return nil, err
+		}
+		var allEntries []invEntryRow
+		for rows.Next() {
+			var r invEntryRow
+			if err := rows.Scan(&r.id, &r.consumableID, &r.expQ, &r.expR, &r.actQ, &r.actR, &r.varQ, &r.note); err != nil {
+				rows.Close()
+				_ = tx.Rollback()
+				return nil, err
+			}
+			allEntries = append(allEntries, r)
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			_ = tx.Rollback()
+			return nil, err
+		}
+		rows.Close()
+
+		actor := strings.TrimSpace(payload.Actor)
+		if actor == "" && taskOwner.Valid {
+			actor = strings.TrimSpace(taskOwner.String)
+		}
+		if actor == "" {
+			actor = "system"
+		}
+
+		for _, e := range allEntries {
+			var liveName, liveStatus string
+			var liveQty, liveRes, safety int
+			var liveKeeper sql.NullString
+			err := tx.QueryRow(
+				`SELECT name, quantity, reserved_quantity, safety_stock, status, keeper
+				 FROM consumables WHERE id = ? AND deleted_at IS NULL`,
+				e.consumableID,
+			).Scan(&liveName, &liveQty, &liveRes, &safety, &liveStatus, &liveKeeper)
+			if err == sql.ErrNoRows {
+				continue
+			}
+			if err != nil {
+				_ = tx.Rollback()
+				return nil, err
+			}
+
+			targetQty := e.actQ
+			targetRes := liveRes
+			if e.actR.Valid {
+				targetRes = int(e.actR.Int64)
+				if targetRes > targetQty {
+					_ = tx.Rollback()
+					return nil, fmt.Errorf("耗材 %s 的实盘预留数量不可超过实盘库存", liveName)
+				}
+			} else if targetRes > targetQty {
+				targetRes = targetQty
+			}
+
+			varQ := targetQty - e.expQ
+			hasVariance := varQ != 0 || (e.actR.Valid && int(e.actR.Int64) != e.expR)
+			qtyDelta := targetQty - liveQty
+			resDelta := targetRes - liveRes
+			if !hasVariance && qtyDelta == 0 && resDelta == 0 {
+				continue
+			}
+
+			// Idempotency guard: skip if this inventory entry was already reconciled
+			var existingOps int
+			if err := tx.QueryRow(
+				`SELECT COUNT(1) FROM consumable_operations
+				 WHERE consumable_id = ? AND type = 'adjust' AND deleted_at IS NULL AND metadata LIKE ?`,
+				e.consumableID, `%"inventoryEntryId":"`+e.id+`"%`,
+			).Scan(&existingOps); err != nil {
+				_ = tx.Rollback()
+				return nil, err
+			}
+			if existingOps > 0 {
+				continue
+			}
+
+			opID := "COP-" + strings.ToUpper(shortUUID(8))
+			desc := fmt.Sprintf("盘点核销（任务：%s）", taskName)
+			if e.note.Valid && strings.TrimSpace(e.note.String) != "" {
+				desc = desc + " - " + strings.TrimSpace(e.note.String)
+			}
+			meta := map[string]any{
+				"source":           "consumable_inventory",
+				"inventoryTaskId":  id,
+				"inventoryEntryId": e.id,
+				"expectedQuantity": e.expQ,
+				"actualQuantity":   targetQty,
+				"expectedReserved": e.expR,
+				"actualReserved":   targetRes,
+			}
+			if _, err := tx.Exec(
+				`INSERT INTO consumable_operations (
+				   id, consumable_id, type, description, actor, status, quantity_delta, reserved_delta, metadata, created_at, updated_at
+				 ) VALUES (?, ?, 'adjust', ?, ?, 'done', ?, ?, ?, datetime('now'), datetime('now'))`,
+				opID, e.consumableID, desc, actor, qtyDelta, resDelta, marshalJSONNullable(meta),
+			); err != nil {
+				_ = tx.Rollback()
+				return nil, err
+			}
+
+			nextConsStatus := resolveConsumableStatus(liveStatus, targetQty, targetRes, safety)
+			if _, err := tx.Exec(
+				`UPDATE consumables
+				 SET quantity = ?, reserved_quantity = ?, status = ?, updated_at = datetime('now')
+				 WHERE id = ? AND deleted_at IS NULL`,
+				targetQty, targetRes, nextConsStatus, e.consumableID,
+			); err != nil {
+				_ = tx.Rollback()
+				return nil, err
+			}
+
+			alertSnapshots = append(alertSnapshots, AlertSnapshot{
+				ConsumableID:     e.consumableID,
+				ConsumableName:   liveName,
+				Keeper:           liveKeeper.String,
+				Status:           nextConsStatus,
+				Quantity:         targetQty,
+				ReservedQuantity: targetRes,
+			})
+		}
+	}
+
+	if nextTaskStatus != curTaskStatus {
+		if _, err := tx.Exec(`UPDATE consumable_inventory_tasks SET status = ?, updated_at = datetime('now') WHERE id = ?`, nextTaskStatus, id); err != nil {
 			_ = tx.Rollback()
 			return nil, err
 		}
 	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 
-	if shouldRefresh {
-		var pending int
-		if err := s.DB.QueryRow(`SELECT COUNT(1) FROM consumable_inventory_entries WHERE task_id = ? AND status = 'pending'`, id).Scan(&pending); err == nil && pending == 0 {
-			_, _ = s.DB.Exec(`UPDATE consumable_inventory_tasks SET status = 'completed', updated_at = datetime('now') WHERE id = ?`, id)
+	for _, snap := range alertSnapshots {
+		alertRes := s.SyncConsumableAlertSnapshot(snap)
+		if alertRes != nil && s.Todos != nil {
+			go s.PropagateConsumableAlertResult(alertRes)
 		}
 	}
+
 	return s.GetConsumableInventoryTask(id)
 }

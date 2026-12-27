@@ -723,14 +723,25 @@ func (s *Store) ApplyApprovalAction(id string, payload ApprovalActionPayload) (*
 		actorName = payload.Actor.Name
 	}
 
-	if _, err := s.DB.Exec(
-		`UPDATE asset_approval_requests
-		 SET status = ?, result = ?, approver_id = COALESCE(?, approver_id), approver_name = COALESCE(?, approver_name),
-		     updated_at = ?, completed_at = COALESCE(?, completed_at)
-		 WHERE id = ? AND deleted_at IS NULL`,
-		status, resultText, payload.Actor.ID, actorName, now, now, id,
-	); err != nil {
-		return nil, err
+	var execErr error
+	if payload.Action == "cancel" {
+		_, execErr = s.DB.Exec(
+			`UPDATE asset_approval_requests
+			 SET status = ?, result = ?, updated_at = ?, completed_at = COALESCE(?, completed_at)
+			 WHERE id = ? AND deleted_at IS NULL`,
+			status, resultText, now, now, id,
+		)
+	} else {
+		_, execErr = s.DB.Exec(
+			`UPDATE asset_approval_requests
+			 SET status = ?, result = ?, approver_id = COALESCE(?, approver_id), approver_name = COALESCE(?, approver_name),
+			     updated_at = ?, completed_at = COALESCE(?, completed_at)
+			 WHERE id = ? AND deleted_at IS NULL`,
+			status, resultText, payload.Actor.ID, actorName, now, now, id,
+		)
+	}
+	if execErr != nil {
+		return nil, execErr
 	}
 
 	if payload.Action == "approve" && payload.HasSyncPurchasePrice {

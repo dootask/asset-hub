@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -169,6 +170,9 @@ func (s *Store) GetBackupFilePath(id string) (string, string, error) {
 }
 
 func (s *Store) RestoreBackup(id, actor string) error {
+	s.restoreMu.Lock()
+	defer s.restoreMu.Unlock()
+
 	cleanID, backupPath, _, err := s.backupPaths(id)
 	if err != nil {
 		return err
@@ -177,25 +181,32 @@ func (s *Store) RestoreBackup(id, actor string) error {
 		return errors.New("指定的备份不存在。")
 	}
 
-	// Safety snapshot before restore
+	// Safety snapshot before restore (uses s.DB before acquiring dedicated conn)
 	_, _ = s.CreateBackup("Auto backup before restoring from "+cleanID, actor)
 
+	ctx := context.Background()
+	conn, err := s.DB.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+
 	escapedPath := strings.ReplaceAll(backupPath, "'", "''")
-	if _, err := s.DB.Exec("PRAGMA foreign_keys = OFF;"); err != nil {
+	if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys = OFF;"); err != nil {
 		return err
 	}
 	defer func() {
-		_, _ = s.DB.Exec("PRAGMA foreign_keys = ON;")
+		_, _ = conn.ExecContext(ctx, "PRAGMA foreign_keys = ON;")
 	}()
 
-	if _, err := s.DB.Exec(fmt.Sprintf("ATTACH DATABASE '%s' AS backup_db;", escapedPath)); err != nil {
+	if _, err := conn.ExecContext(ctx, fmt.Sprintf("ATTACH DATABASE '%s' AS backup_db;", escapedPath)); err != nil {
 		return err
 	}
 	defer func() {
-		_, _ = s.DB.Exec("DETACH DATABASE backup_db;")
+		_, _ = conn.ExecContext(ctx, "DETACH DATABASE backup_db;")
 	}()
 
-	rows, err := s.DB.Query(`SELECT name FROM backup_db.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
+	rows, err := conn.QueryContext(ctx, `SELECT name FROM backup_db.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
 	if err != nil {
 		return err
 	}
@@ -206,24 +217,28 @@ func (s *Store) RestoreBackup(id, actor string) error {
 			tables = append(tables, name)
 		}
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
 	rows.Close()
 
-	if _, err := s.DB.Exec("BEGIN IMMEDIATE;"); err != nil {
+	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE;"); err != nil {
 		return err
 	}
 	for _, tbl := range tables {
 		quoted := `"` + strings.ReplaceAll(tbl, `"`, `""`) + `"`
-		if _, err := s.DB.Exec("DELETE FROM " + quoted); err != nil {
-			_, _ = s.DB.Exec("ROLLBACK;")
+		if _, err := conn.ExecContext(ctx, "DELETE FROM "+quoted); err != nil {
+			_, _ = conn.ExecContext(ctx, "ROLLBACK;")
 			return err
 		}
-		if _, err := s.DB.Exec("INSERT INTO " + quoted + " SELECT * FROM backup_db." + quoted); err != nil {
-			_, _ = s.DB.Exec("ROLLBACK;")
+		if _, err := conn.ExecContext(ctx, "INSERT INTO "+quoted+" SELECT * FROM backup_db."+quoted); err != nil {
+			_, _ = conn.ExecContext(ctx, "ROLLBACK;")
 			return err
 		}
 	}
-	if _, err := s.DB.Exec("COMMIT;"); err != nil {
-		_, _ = s.DB.Exec("ROLLBACK;")
+	if _, err := conn.ExecContext(ctx, "COMMIT;"); err != nil {
+		_, _ = conn.ExecContext(ctx, "ROLLBACK;")
 		return err
 	}
 	return nil

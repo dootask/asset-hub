@@ -121,3 +121,22 @@ func (s *Store) DeleteRole(id string) (bool, error) {
 	n, _ := res.RowsAffected()
 	return n > 0, nil
 }
+
+func (s *Store) IsUserInAnyRole(userID string) (bool, error) {
+	target := strings.TrimSpace(userID)
+	if target == "" {
+		return false, nil
+	}
+	roles, err := s.ListRoles()
+	if err != nil {
+		return false, err
+	}
+	for _, r := range roles {
+		for _, m := range r.Members {
+			if strings.TrimSpace(m) == target {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,9 +15,10 @@ import (
 )
 
 type Store struct {
-	DB    *sql.DB
-	Cfg   *config.Config
-	Todos *dootask.TodoClient
+	DB        *sql.DB
+	Cfg       *config.Config
+	Todos     *dootask.TodoClient
+	restoreMu sync.Mutex
 }
 
 func NewStore(database *sql.DB, cfg *config.Config, todos *dootask.TodoClient) *Store {

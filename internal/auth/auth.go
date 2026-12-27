@@ -34,15 +34,17 @@ type Authenticator struct {
 	verifier TokenVerifier
 	ttl      time.Duration
 
-	mu    sync.RWMutex
-	cache map[string]cachedEntry
+	mu             sync.RWMutex
+	cache          map[string]cachedEntry
+	knownSysAdmins map[string]bool
 }
 
 func NewAuthenticator(cfg *config.Config, verifier TokenVerifier) *Authenticator {
 	a := &Authenticator{
-		cfg:   cfg,
-		ttl:   60 * time.Second,
-		cache: make(map[string]cachedEntry),
+		cfg:            cfg,
+		ttl:            60 * time.Second,
+		cache:          make(map[string]cachedEntry),
+		knownSysAdmins: make(map[string]bool),
 	}
 	if verifier != nil {
 		a.verifier = verifier
@@ -132,6 +134,9 @@ func (a *Authenticator) ResolveRequestUser(r *http.Request) *RequestUser {
 		user:      *user,
 		expiresAt: now.Add(a.ttl),
 	}
+	if user.IsSystemAdmin {
+		a.knownSysAdmins[strings.TrimSpace(user.ID)] = true
+	}
 	a.mu.Unlock()
 
 	u := *user
@@ -177,6 +182,46 @@ func (a *Authenticator) IsApprover(user *RequestUser) bool {
 
 func (a *Authenticator) CanApprove(user *RequestUser) bool {
 	return a.IsAdmin(user) || a.IsApprover(user)
+}
+
+func (a *Authenticator) IsAdminID(userID string) bool {
+	trimmed := strings.TrimSpace(userID)
+	if trimmed == "" {
+		return false
+	}
+	numID, err := strconv.ParseInt(trimmed, 10, 64)
+	if err != nil {
+		return false
+	}
+	if len(a.cfg.AdminUserIDs) > 0 {
+		for _, id := range a.cfg.AdminUserIDs {
+			if id == numID {
+				return true
+			}
+		}
+		return false
+	}
+	a.mu.RLock()
+	ok := a.knownSysAdmins[trimmed]
+	a.mu.RUnlock()
+	return ok
+}
+
+func (a *Authenticator) IsApproverID(userID string) bool {
+	trimmed := strings.TrimSpace(userID)
+	if trimmed == "" || len(a.cfg.ApproverUserIDs) == 0 {
+		return false
+	}
+	numID, err := strconv.ParseInt(trimmed, 10, 64)
+	if err != nil {
+		return false
+	}
+	for _, id := range a.cfg.ApproverUserIDs {
+		if id == numID {
+			return true
+		}
+	}
+	return false
 }
 
 type ctxKey struct{}

@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/xuri/excelize/v2"
@@ -375,16 +376,48 @@ func TestCoreAssetApprovalConsumableAndBackupFlows(t *testing.T) {
 		t.Fatalf("expected synced purchasePriceCents 1149900, got %s", newAssetRec.Body.String())
 	}
 
-	// 3. Consumable operations & alert generation
-	consOpRec := env.doJSON(http.MethodPost, "/api/consumables/CON-001/operations", adminToken, map[string]any{
+	// 3. Consumable operations & alert generation (via approval since outbound requires approval by default)
+	consOpRec := env.doJSON(http.MethodPost, "/api/consumables/CON-001/operations", userToken, map[string]any{
 		"type":          "outbound",
-		"actor":         "Admin",
-		"status":        "done",
+		"actor":         "Employee",
 		"quantityDelta": -20,
 		"description":   "Team dispatch",
 	})
 	if consOpRec.Code != http.StatusCreated {
 		t.Fatalf("consumable outbound expected 201, got %d: %s", consOpRec.Code, consOpRec.Body.String())
+	}
+	var consOpResp struct {
+		Data struct {
+			ID     string `json:"id"`
+			Status string `json:"status"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(consOpRec.Body.Bytes(), &consOpResp)
+	if consOpResp.Data.Status != "pending" {
+		t.Fatalf("expected pending consumable outbound before approval, got %q", consOpResp.Data.Status)
+	}
+	consApvRec := env.doJSON(http.MethodPost, "/api/approvals", userToken, map[string]any{
+		"consumableId":          "CON-001",
+		"consumableOperationId": consOpResp.Data.ID,
+		"type":                  "outbound",
+		"title":                 "Team dispatch outbound",
+		"applicant":             map[string]any{"id": "3", "name": "Employee"},
+		"approver":              map[string]any{"id": "2", "name": "Approver"},
+	})
+	if consApvRec.Code != http.StatusCreated {
+		t.Fatalf("consumable approval expected 201, got %d: %s", consApvRec.Code, consApvRec.Body.String())
+	}
+	var consApv struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(consApvRec.Body.Bytes(), &consApv)
+	consApprove := env.doJSON(http.MethodPost, "/api/approvals/"+consApv.Data.ID+"/actions", approverToken, map[string]any{
+		"action": "approve",
+	})
+	if consApprove.Code != http.StatusOK {
+		t.Fatalf("approve consumable outbound expected 200, got %d: %s", consApprove.Code, consApprove.Body.String())
 	}
 	// Quantity dropped from 24 to 4 <= safetyStock 10 => low-stock alert created
 	alertsRec := env.doJSON(http.MethodGet, "/api/consumables/alerts?status=open", adminToken, nil)
@@ -693,5 +726,527 @@ func TestConsumableInventoryUploadsReportsAndCompanies(t *testing.T) {
 	env.srv.ServeHTTP(cRec, cReq)
 	if cRec.Code != http.StatusOK || !strings.Contains(cRec.Body.String(), `"imported":1`) {
 		t.Fatalf("consumable import expected 200 imported=1, got %d: %s", cRec.Code, cRec.Body.String())
+	}
+}
+
+func TestP0_NonAdminSelfApprovalBlocked(t *testing.T) {
+	env := newTestEnv(t, false)
+	defer env.cleanup()
+
+	// 1. Non-admin cannot specify self as approver when creating approval
+	selfCreate := env.doJSON(http.MethodPost, "/api/approvals", userToken, map[string]any{
+		"assetId":   "AST-001",
+		"type":      "dispose",
+		"title":     "Self-approved disposal attempt",
+		"applicant": map[string]any{"id": "3", "name": "Employee"},
+		"approver": map[string]any{
+			"id":   "3",
+			"name": "Employee",
+		},
+	})
+	if selfCreate.Code != http.StatusForbidden {
+		t.Fatalf("non-admin self-approval create expected 403, got %d: %s", selfCreate.Code, selfCreate.Body.String())
+	}
+
+	// 2. Non-admin cannot specify an ineligible regular user (id=4) as approver
+	ineligibleCreate := env.doJSON(http.MethodPost, "/api/approvals", userToken, map[string]any{
+		"assetId":   "AST-001",
+		"type":      "dispose",
+		"title":     "Ineligible approver attempt",
+		"applicant": map[string]any{"id": "3", "name": "Employee"},
+		"approver": map[string]any{
+			"id":   "4",
+			"name": "Other",
+		},
+	})
+	if ineligibleCreate.Code != http.StatusForbidden {
+		t.Fatalf("ineligible approver expected 403, got %d: %s", ineligibleCreate.Code, ineligibleCreate.Body.String())
+	}
+
+	// 3. Non-admin CAN specify a configured approver (id=2)
+	okCreate := env.doJSON(http.MethodPost, "/api/approvals", userToken, map[string]any{
+		"assetId":   "AST-001",
+		"type":      "borrow",
+		"title":     "Legitimate borrow request",
+		"applicant": map[string]any{"id": "3", "name": "Employee"},
+		"approver": map[string]any{
+			"id":   "2",
+			"name": "Approver",
+		},
+	})
+	if okCreate.Code != http.StatusCreated {
+		t.Fatalf("legitimate approval expected 201, got %d: %s", okCreate.Code, okCreate.Body.String())
+	}
+	var created struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(okCreate.Body.Bytes(), &created)
+
+	// 4. Non-admin approver cannot reassign approval back to applicant (id=3)
+	reassignBack := env.doJSON(http.MethodPatch, "/api/approvals/"+created.Data.ID+"/approver", approverToken, map[string]any{
+		"approver": map[string]any{"id": "3", "name": "Employee"},
+	})
+	if reassignBack.Code != http.StatusForbidden {
+		t.Fatalf("reassign to non-admin applicant expected 403, got %d: %s", reassignBack.Code, reassignBack.Body.String())
+	}
+
+	// 5. Even if a DB row has applicant_id == approver_id == "3", non-admin approve/reject is strictly 403
+	_, err := env.store.DB.Exec(`UPDATE asset_approval_requests SET approver_id = '3' WHERE id = ?`, created.Data.ID)
+	if err != nil {
+		t.Fatalf("tamper approver_id: %v", err)
+	}
+	for _, act := range []string{"approve", "reject"} {
+		actRec := env.doJSON(http.MethodPost, "/api/approvals/"+created.Data.ID+"/actions", userToken, map[string]any{
+			"action": act,
+		})
+		if actRec.Code != http.StatusForbidden {
+			t.Fatalf("non-admin self %s expected 403, got %d: %s", act, actRec.Code, actRec.Body.String())
+		}
+	}
+
+	// 6. Regular user with a role becomes eligible as approver for another applicant
+	roleRec := env.doJSON(http.MethodPost, "/api/system/roles", adminToken, map[string]any{
+		"name":    "Asset Reviewers",
+		"scope":   "global",
+		"members": []string{"4"},
+	})
+	if roleRec.Code != http.StatusCreated {
+		t.Fatalf("create role expected 201, got %d: %s", roleRec.Code, roleRec.Body.String())
+	}
+	roleOk := env.doJSON(http.MethodPost, "/api/approvals", userToken, map[string]any{
+		"assetId":   "AST-001",
+		"type":      "borrow",
+		"title":     "Role member approver request",
+		"applicant": map[string]any{"id": "3", "name": "Employee"},
+		"approver": map[string]any{
+			"id":   "4",
+			"name": "Other",
+		},
+	})
+	if roleOk.Code != http.StatusCreated {
+		t.Fatalf("role member approver expected 201, got %d: %s", roleOk.Code, roleOk.Body.String())
+	}
+}
+
+func TestP1_ApprovalCancelPreservesApprover(t *testing.T) {
+	env := newTestEnv(t, false)
+	defer env.cleanup()
+
+	createRec := env.doJSON(http.MethodPost, "/api/approvals", userToken, map[string]any{
+		"assetId":   "AST-001",
+		"type":      "borrow",
+		"title":     "Cancel preserves approver",
+		"applicant": map[string]any{"id": "3", "name": "Employee"},
+		"approver": map[string]any{
+			"id":   "2",
+			"name": "Approver",
+		},
+	})
+	if createRec.Code != http.StatusCreated {
+		t.Fatalf("create approval expected 201, got %d: %s", createRec.Code, createRec.Body.String())
+	}
+	var created struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(createRec.Body.Bytes(), &created)
+
+	cancelRec := env.doJSON(http.MethodPost, "/api/approvals/"+created.Data.ID+"/actions", userToken, map[string]any{
+		"action":  "cancel",
+		"comment": "No longer needed",
+	})
+	if cancelRec.Code != http.StatusOK {
+		t.Fatalf("cancel expected 200, got %d: %s", cancelRec.Code, cancelRec.Body.String())
+	}
+	var cancelled struct {
+		Data struct {
+			Status       string  `json:"status"`
+			ApproverID   *string `json:"approverId"`
+			ApproverName *string `json:"approverName"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(cancelRec.Body.Bytes(), &cancelled)
+	if cancelled.Data.Status != "cancelled" {
+		t.Fatalf("expected status=cancelled, got %q", cancelled.Data.Status)
+	}
+	if cancelled.Data.ApproverID == nil || *cancelled.Data.ApproverID != "2" {
+		t.Fatalf("expected approverId preserved as '2', got %v", cancelled.Data.ApproverID)
+	}
+	if cancelled.Data.ApproverName == nil || *cancelled.Data.ApproverName != "Approver" {
+		t.Fatalf("expected approverName preserved as 'Approver', got %v", cancelled.Data.ApproverName)
+	}
+}
+
+func TestP1_ConsumableInventoryReconcileAndIncompleteGuard(t *testing.T) {
+	env := newTestEnv(t, false)
+	defer env.cleanup()
+
+	invCreate := env.doJSON(http.MethodPost, "/api/consumables/inventory", adminToken, map[string]any{
+		"name":  "Reconcile Stock Check",
+		"owner": "Admin",
+	})
+	if invCreate.Code != http.StatusCreated {
+		t.Fatalf("create inventory expected 201, got %d: %s", invCreate.Code, invCreate.Body.String())
+	}
+	var invResp struct {
+		Data struct {
+			ID      string `json:"id"`
+			Entries []struct {
+				ID               string `json:"id"`
+				ConsumableID     string `json:"consumableId"`
+				ExpectedQuantity int    `json:"expectedQuantity"`
+				ExpectedReserved int    `json:"expectedReserved"`
+			} `json:"entries"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(invCreate.Body.Bytes(), &invResp)
+	if len(invResp.Data.Entries) < 2 {
+		t.Fatalf("expected >= 2 entries, got %d", len(invResp.Data.Entries))
+	}
+
+	// 1. Record only the first entry, then attempt to complete -> must return 400
+	first := invResp.Data.Entries[0]
+	partialUpd := env.doJSON(http.MethodPut, "/api/consumables/inventory/"+invResp.Data.ID, adminToken, map[string]any{
+		"status": "completed",
+		"entries": []map[string]any{
+			{"id": first.ID, "actualQuantity": 2, "actualReserved": 0, "note": "low count"},
+		},
+	})
+	if partialUpd.Code != http.StatusBadRequest {
+		t.Fatalf("completing with unrecorded entries expected 400, got %d: %s", partialUpd.Code, partialUpd.Body.String())
+	}
+
+	// Verify stock was NOT mutated by failed completion
+	cBefore, _ := env.store.GetConsumableByID(first.ConsumableID, false)
+	if cBefore.Quantity != first.ExpectedQuantity {
+		t.Fatalf("stock should remain %d after failed completion, got %d", first.ExpectedQuantity, cBefore.Quantity)
+	}
+
+	// 2. Record ALL entries (first entry drops to 2 -> low-stock variance, others unchanged) and complete
+	updates := make([]map[string]any, 0, len(invResp.Data.Entries))
+	for i, e := range invResp.Data.Entries {
+		aq := e.ExpectedQuantity
+		if i == 0 {
+			aq = 2 // variance!
+		}
+		updates = append(updates, map[string]any{
+			"id":             e.ID,
+			"actualQuantity": aq,
+			"actualReserved": e.ExpectedReserved,
+			"note":           "verified",
+		})
+	}
+	completeRec := env.doJSON(http.MethodPut, "/api/consumables/inventory/"+invResp.Data.ID, adminToken, map[string]any{
+		"status":  "completed",
+		"entries": updates,
+	})
+	if completeRec.Code != http.StatusOK {
+		t.Fatalf("complete inventory expected 200, got %d: %s", completeRec.Code, completeRec.Body.String())
+	}
+
+	// Verify stock reconciled to actualQuantity=2 and status updated
+	cAfter, _ := env.store.GetConsumableByID(first.ConsumableID, false)
+	if cAfter.Quantity != 2 {
+		t.Fatalf("expected reconciled quantity=2, got %d", cAfter.Quantity)
+	}
+	if cAfter.SafetyStock >= 2 && cAfter.Status != "low-stock" {
+		t.Fatalf("expected low-stock status after drop to 2 (safety=%d), got %q", cAfter.SafetyStock, cAfter.Status)
+	}
+
+	// Verify exactly 1 adjust/done operation was created for the variance entry
+	ops, _ := env.store.ListOperationsForConsumable(first.ConsumableID)
+	adjustCount := 0
+	for _, op := range ops {
+		if op.Type == "adjust" && op.Status == "done" && op.QuantityDelta == 2-first.ExpectedQuantity {
+			adjustCount++
+		}
+	}
+	if adjustCount != 1 {
+		t.Fatalf("expected 1 reconcile adjust operation, got %d (ops=%+v)", adjustCount, ops)
+	}
+
+	// Verify low-stock alert refreshed
+	if cAfter.SafetyStock >= 2 {
+		alerts, _ := env.store.ListConsumableAlerts([]string{"open"})
+		foundAlert := false
+		for _, a := range alerts {
+			if a.ConsumableID == first.ConsumableID && a.Level == "low-stock" {
+				foundAlert = true
+				break
+			}
+		}
+		if !foundAlert {
+			t.Fatalf("expected open low-stock alert for %s after inventory reconcile", first.ConsumableID)
+		}
+	}
+
+	// 3. Idempotent re-completion does NOT duplicate adjust operation
+	reComplete := env.doJSON(http.MethodPut, "/api/consumables/inventory/"+invResp.Data.ID, adminToken, map[string]any{
+		"status": "completed",
+	})
+	if reComplete.Code != http.StatusOK {
+		t.Fatalf("idempotent re-complete expected 200, got %d: %s", reComplete.Code, reComplete.Body.String())
+	}
+	opsAfter, _ := env.store.ListOperationsForConsumable(first.ConsumableID)
+	adjustCount2 := 0
+	for _, op := range opsAfter {
+		if op.Type == "adjust" && op.Status == "done" {
+			adjustCount2++
+		}
+	}
+	if adjustCount2 != adjustCount {
+		t.Fatalf("re-completing duplicated adjust ops: before=%d after=%d", adjustCount, adjustCount2)
+	}
+}
+
+func TestP1_ConsumableOperationRespectsDBActionConfig(t *testing.T) {
+	env := newTestEnv(t, false)
+	defer env.cleanup()
+
+	consBefore, _ := env.store.GetConsumableByID("CON-001", false)
+	if consBefore == nil {
+		t.Fatal("expected seeded CON-001")
+	}
+
+	// 1. Default outbound requiresApproval=true: even admin passing status='done' MUST stay pending
+	op1 := env.doJSON(http.MethodPost, "/api/consumables/CON-001/operations", adminToken, map[string]any{
+		"type":          "outbound",
+		"actor":         "Admin",
+		"quantityDelta": -2,
+		"status":        "done",
+	})
+	if op1.Code != http.StatusCreated {
+		t.Fatalf("create outbound op expected 201, got %d: %s", op1.Code, op1.Body.String())
+	}
+	var op1Resp struct {
+		Data struct {
+			Status string `json:"status"`
+		} `json:"data"`
+		Meta struct {
+			RequiresApproval bool `json:"requiresApproval"`
+		} `json:"meta"`
+	}
+	_ = json.Unmarshal(op1.Body.Bytes(), &op1Resp)
+	if !op1Resp.Meta.RequiresApproval || op1Resp.Data.Status != "pending" {
+		t.Fatalf("expected requiresApproval=true and status=pending, got %+v", op1Resp)
+	}
+	consMid, _ := env.store.GetConsumableByID("CON-001", false)
+	if consMid.Quantity != consBefore.Quantity {
+		t.Fatalf("stock should not change while pending: before=%d mid=%d", consBefore.Quantity, consMid.Quantity)
+	}
+
+	// 2. Disable approval for outbound in DB -> admin records directly as done, non-admin gets 403
+	cfgOff := env.doJSON(http.MethodPut, "/api/config/approvals/outbound", adminToken, map[string]any{
+		"requiresApproval":    false,
+		"defaultApproverType": "none",
+		"defaultApproverRefs": []string{},
+		"allowOverride":       true,
+	})
+	if cfgOff.Code != http.StatusOK {
+		t.Fatalf("update outbound config expected 200, got %d: %s", cfgOff.Code, cfgOff.Body.String())
+	}
+
+	nonAdminDirect := env.doJSON(http.MethodPost, "/api/consumables/CON-001/operations", userToken, map[string]any{
+		"type":          "outbound",
+		"actor":         "Employee",
+		"quantityDelta": -1,
+	})
+	if nonAdminDirect.Code != http.StatusForbidden {
+		t.Fatalf("non-admin direct outbound when requiresApproval=false expected 403, got %d", nonAdminDirect.Code)
+	}
+
+	adminDirect := env.doJSON(http.MethodPost, "/api/consumables/CON-001/operations", adminToken, map[string]any{
+		"type":          "outbound",
+		"actor":         "Admin",
+		"quantityDelta": -3,
+	})
+	if adminDirect.Code != http.StatusCreated {
+		t.Fatalf("admin direct outbound expected 201, got %d: %s", adminDirect.Code, adminDirect.Body.String())
+	}
+	var op2Resp struct {
+		Data struct {
+			Status string `json:"status"`
+		} `json:"data"`
+		Meta struct {
+			RequiresApproval bool `json:"requiresApproval"`
+		} `json:"meta"`
+	}
+	_ = json.Unmarshal(adminDirect.Body.Bytes(), &op2Resp)
+	if op2Resp.Meta.RequiresApproval || op2Resp.Data.Status != "done" {
+		t.Fatalf("expected requiresApproval=false and status=done, got %+v", op2Resp)
+	}
+	consAfter, _ := env.store.GetConsumableByID("CON-001", false)
+	if consAfter.Quantity != consBefore.Quantity-3 {
+		t.Fatalf("expected stock=%d, got %d", consBefore.Quantity-3, consAfter.Quantity)
+	}
+}
+
+func TestP2_ImportRowNumbersCategoryCheckAndConcurrentRestore(t *testing.T) {
+	env := newTestEnv(t, false)
+	defer env.cleanup()
+
+	// P2-2: Create & update consumable with nonexistent category returns friendly 400
+	badCatCreate := env.doJSON(http.MethodPost, "/api/consumables", adminToken, map[string]any{
+		"name":        "Bad Cat Item",
+		"category":    "NON_EXISTENT_CAT",
+		"companyCode": "HITOSEA",
+		"quantity":    10,
+		"unit":        "pcs",
+		"keeper":      "Admin",
+		"location":    "HQ",
+		"safetyStock": 2,
+	})
+	if badCatCreate.Code != http.StatusBadRequest || !strings.Contains(badCatCreate.Body.String(), "耗材类别不存在") {
+		t.Fatalf("create bad category expected 400 friendly error, got %d: %s", badCatCreate.Code, badCatCreate.Body.String())
+	}
+	badCatUpd := env.doJSON(http.MethodPut, "/api/consumables/CON-001", adminToken, map[string]any{
+		"name":        "Bad Cat Update",
+		"category":    "NON_EXISTENT_CAT",
+		"companyCode": "HITOSEA",
+		"quantity":    10,
+		"unit":        "pcs",
+		"keeper":      "Admin",
+		"location":    "HQ",
+		"safetyStock": 2,
+	})
+	if badCatUpd.Code != http.StatusBadRequest || !strings.Contains(badCatUpd.Body.String(), "耗材类别不存在") {
+		t.Fatalf("update bad category expected 400 friendly error, got %d: %s", badCatUpd.Code, badCatUpd.Body.String())
+	}
+
+	// P2-1: Asset import with parse error (row 2), valid row (row 3), bad category (row 4), bad company (row 5)
+	f := excelize.NewFile()
+	sheet := f.GetSheetName(0)
+	assetRows := [][]any{
+		{"name", "assetNo", "specModel", "companyCode", "category", "status", "owner", "location", "purchaseDate"},
+		{"Bad Date Asset", "BAD-001", "", "HITOSEA", "Laptop", "idle", "A", "HQ", "not-a-date"},   // row 2: parse error
+		{"Good Asset", "GOOD-001", "", "HITOSEA", "Laptop", "idle", "A", "HQ", "2026-01-10"},       // row 3: valid
+		{"Bad Cat Asset", "BAD-002", "", "HITOSEA", "NoSuchCat", "idle", "A", "HQ", "2026-01-10"},  // row 4: business error
+		{"Bad Comp Asset", "BAD-003", "", "NO_COMP", "Laptop", "idle", "A", "HQ", "2026-01-10"},    // row 5: business error
+	}
+	for rIdx, row := range assetRows {
+		for cIdx, val := range row {
+			cell, _ := excelize.CoordinatesToCellName(cIdx+1, rIdx+1)
+			_ = f.SetCellValue(sheet, cell, val)
+		}
+	}
+	var buf bytes.Buffer
+	_ = f.Write(&buf)
+	_ = f.Close()
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	part, _ := mw.CreateFormFile("file", "mixed.xlsx")
+	_, _ = part.Write(buf.Bytes())
+	_ = mw.WriteField("allOrNothing", "0")
+	_ = mw.Close()
+
+	req := httptest.NewRequest(http.MethodPost, "/api/assets/import", &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+adminToken)
+	rec := httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("mixed asset import expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var impResp struct {
+		Data struct {
+			Imported int      `json:"imported"`
+			Skipped  int      `json:"skipped"`
+			Errors   []string `json:"errors"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &impResp)
+	if impResp.Data.Imported != 1 || impResp.Data.Skipped != 3 {
+		t.Fatalf("expected imported=1 skipped=3, got %+v", impResp.Data)
+	}
+	joined := strings.Join(impResp.Data.Errors, "\n")
+	for _, want := range []string{"第 2 行：", "第 4 行：", "第 5 行："} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("expected error to contain %q, got:\n%s", want, joined)
+		}
+	}
+
+	// P2-1 (consumables): row 2 invalid quantity, row 3 valid, row 4 nonexistent category
+	cf := excelize.NewFile()
+	cSheet := cf.GetSheetName(0)
+	cRows := [][]any{
+		{"name", "consumableNo", "companyCode", "category", "quantity", "unit", "keeper", "location", "safetyStock"},
+		{"Bad Qty", "CB-1", "HITOSEA", "OfficeSupplies", "-5", "pcs", "A", "HQ", "1"},   // row 2: parse error
+		{"Good Cons", "CG-1", "HITOSEA", "OfficeSupplies", "15", "pcs", "A", "HQ", "2"}, // row 3: valid
+		{"Bad Cat", "CB-2", "HITOSEA", "NO_SUCH_CAT", "10", "pcs", "A", "HQ", "1"},      // row 4: business error
+	}
+	for rIdx, row := range cRows {
+		for cIdx, val := range row {
+			cell, _ := excelize.CoordinatesToCellName(cIdx+1, rIdx+1)
+			_ = cf.SetCellValue(cSheet, cell, val)
+		}
+	}
+	var cBuf bytes.Buffer
+	_ = cf.Write(&cBuf)
+	_ = cf.Close()
+
+	var cBody bytes.Buffer
+	cmw := multipart.NewWriter(&cBody)
+	cPart, _ := cmw.CreateFormFile("file", "mixed-cons.xlsx")
+	_, _ = cPart.Write(cBuf.Bytes())
+	_ = cmw.WriteField("allOrNothing", "0")
+	_ = cmw.Close()
+
+	cReq := httptest.NewRequest(http.MethodPost, "/api/consumables/import", &cBody)
+	cReq.Header.Set("Content-Type", cmw.FormDataContentType())
+	cReq.Header.Set("Authorization", "Bearer "+adminToken)
+	cRec := httptest.NewRecorder()
+	env.srv.ServeHTTP(cRec, cReq)
+	if cRec.Code != http.StatusOK {
+		t.Fatalf("mixed consumable import expected 200, got %d: %s", cRec.Code, cRec.Body.String())
+	}
+	var cImpResp struct {
+		Data struct {
+			Imported int      `json:"imported"`
+			Skipped  int      `json:"skipped"`
+			Errors   []string `json:"errors"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(cRec.Body.Bytes(), &cImpResp)
+	if cImpResp.Data.Imported != 1 || cImpResp.Data.Skipped != 2 {
+		t.Fatalf("expected consumable imported=1 skipped=2, got %+v", cImpResp.Data)
+	}
+	cJoined := strings.Join(cImpResp.Data.Errors, "\n")
+	for _, want := range []string{"第 2 行：", "第 4 行："} {
+		if !strings.Contains(cJoined, want) {
+			t.Fatalf("expected consumable import error to contain %q, got:\n%s", want, cJoined)
+		}
+	}
+
+	// P2-5: Concurrent backup restores serialized cleanly via mutex + dedicated conn
+	bkRec := env.doJSON(http.MethodPost, "/api/system/backups", adminToken, map[string]any{"note": "concurrent-test"})
+	if bkRec.Code != http.StatusCreated {
+		t.Fatalf("create backup expected 201, got %d", bkRec.Code)
+	}
+	var bkResp struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(bkRec.Body.Bytes(), &bkResp)
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 3)
+	for i := 0; i < 3; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := env.store.RestoreBackup(bkResp.Data.ID, "Admin"); err != nil {
+				errs <- err
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatalf("concurrent RestoreBackup failed: %v", err)
 	}
 }

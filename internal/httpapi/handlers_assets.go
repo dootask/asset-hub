@@ -625,8 +625,8 @@ func (s *Server) handleImportAssets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	parsedRows, parseErrs := xlsx.ParseAssetImportRows(rows)
-	if len(parsedRows) == 0 && len(parseErrs) > 0 {
+	parsedRows, totalDataRows, parseErrs := xlsx.ParseAssetImportRows(rows)
+	if totalDataRows == 0 && len(parseErrs) > 0 {
 		writeError(w, http.StatusBadRequest, "INVALID_FILE", strings.Join(parseErrs, "\n"))
 		return
 	}
@@ -641,29 +641,30 @@ func (s *Server) handleImportAssets(w http.ResponseWriter, r *http.Request) {
 
 	aggErrs := append([]string{}, parseErrs...)
 	seenNos := map[string]bool{}
-	validRows := make([]repo.AssetPayload, 0, len(parsedRows))
+	validRows := make([]xlsx.ParsedAssetRow, 0, len(parsedRows))
 	for _, row := range parsedRows {
-		if row.AssetNo != nil && strings.TrimSpace(*row.AssetNo) != "" {
-			no := strings.TrimSpace(*row.AssetNo)
+		p := row.Payload
+		if p.AssetNo != nil && strings.TrimSpace(*p.AssetNo) != "" {
+			no := strings.TrimSpace(*p.AssetNo)
 			key := strings.ToLower(no)
 			inUse, _ := s.store.IsAssetNoInUse(no, "")
 			if seenNos[key] || inUse {
-				aggErrs = append(aggErrs, "资产编号已存在: "+no)
+				aggErrs = append(aggErrs, fmt.Sprintf("第 %d 行：资产编号已存在: %s", row.RowNum, no))
 				continue
 			}
 			seenNos[key] = true
 		}
-		normCat, ok := catIdx[strings.ToLower(strings.TrimSpace(row.Category))]
+		normCat, ok := catIdx[strings.ToLower(strings.TrimSpace(p.Category))]
 		if !ok {
-			aggErrs = append(aggErrs, "资产类别不存在: "+row.Category)
+			aggErrs = append(aggErrs, fmt.Sprintf("第 %d 行：资产类别不存在: %s", row.RowNum, p.Category))
 			continue
 		}
-		if comp, _ := s.store.GetCompanyByCode(row.CompanyCode); comp == nil {
-			aggErrs = append(aggErrs, "公司编码不存在: "+row.CompanyCode)
+		if comp, _ := s.store.GetCompanyByCode(p.CompanyCode); comp == nil {
+			aggErrs = append(aggErrs, fmt.Sprintf("第 %d 行：公司编码不存在: %s", row.RowNum, p.CompanyCode))
 			continue
 		}
-		row.Category = normCat
-		validRows = append(validRows, row)
+		p.Category = normCat
+		validRows = append(validRows, xlsx.ParsedAssetRow{RowNum: row.RowNum, Payload: p})
 	}
 
 	if allOrNothing && len(aggErrs) > 0 {
@@ -672,7 +673,7 @@ func (s *Server) handleImportAssets(w http.ResponseWriter, r *http.Request) {
 			"message": strings.Join(aggErrs, "\n"),
 			"data": map[string]any{
 				"imported": 0,
-				"skipped":  len(parsedRows),
+				"skipped":  totalDataRows,
 				"errors":   aggErrs,
 			},
 		})
@@ -681,8 +682,8 @@ func (s *Server) handleImportAssets(w http.ResponseWriter, r *http.Request) {
 
 	imported := 0
 	for _, row := range validRows {
-		if _, err := s.store.CreateAsset(row); err != nil {
-			aggErrs = append(aggErrs, err.Error())
+		if _, err := s.store.CreateAsset(row.Payload); err != nil {
+			aggErrs = append(aggErrs, fmt.Sprintf("第 %d 行：%s", row.RowNum, err.Error()))
 			continue
 		}
 		imported++
@@ -693,7 +694,7 @@ func (s *Server) handleImportAssets(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"data": map[string]any{
 			"imported": imported,
-			"skipped":  len(parsedRows) - imported,
+			"skipped":  totalDataRows - imported,
 			"errors":   aggErrs,
 		},
 	})

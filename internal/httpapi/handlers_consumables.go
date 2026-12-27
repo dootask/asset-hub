@@ -240,6 +240,10 @@ func (s *Server) handleCreateConsumable(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, "INVALID_CONSUMABLE", err.Error())
 		return
 	}
+	if cat, _ := s.store.GetConsumableCategoryByCode(payload.Category); cat == nil {
+		writeError(w, http.StatusBadRequest, "INVALID_CONSUMABLE", "耗材类别不存在: "+payload.Category)
+		return
+	}
 	if comp, _ := s.store.GetCompanyByCode(payload.CompanyCode); comp == nil {
 		writeError(w, http.StatusBadRequest, "INVALID_CONSUMABLE", "公司不存在")
 		return
@@ -281,6 +285,10 @@ func (s *Server) handleUpdateConsumable(w http.ResponseWriter, r *http.Request) 
 	payload, err := s.sanitizeConsumablePayload(body, id, existing.Status, existing.ReservedQuantity)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "INVALID_CONSUMABLE", err.Error())
+		return
+	}
+	if cat, _ := s.store.GetConsumableCategoryByCode(payload.Category); cat == nil {
+		writeError(w, http.StatusBadRequest, "INVALID_CONSUMABLE", "耗材类别不存在: "+payload.Category)
 		return
 	}
 	if comp, _ := s.store.GetCompanyByCode(payload.CompanyCode); comp == nil {
@@ -362,16 +370,6 @@ func (s *Server) handlePermanentDeleteConsumable(w http.ResponseWriter, r *http.
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"success": true}})
 }
 
-var consumableActionRequiresApproval = map[string]bool{
-	"purchase": true,
-	"inbound":  true,
-	"outbound": true,
-	"reserve":  false,
-	"release":  false,
-	"adjust":   true,
-	"dispose":  true,
-}
-
 func (s *Server) handleListOperationsForConsumable(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if c, _ := s.store.GetConsumableByID(id, false); c == nil {
@@ -442,7 +440,8 @@ func (s *Server) handleCreateOperationForConsumable(w http.ResponseWriter, r *ht
 		}
 	}
 
-	reqApproval := consumableActionRequiresApproval[opType]
+	actionCfg := s.store.GetActionConfig(model.OperationTypeToActionConfigID(opType))
+	reqApproval := actionCfg.RequiresApproval
 	if !isAdmin && !reqApproval {
 		writeError(w, http.StatusForbidden, "FORBIDDEN", "该操作类型无需审批，只有管理员可以直接记账。")
 		return
@@ -453,10 +452,10 @@ func (s *Server) handleCreateOperationForConsumable(w http.ResponseWriter, r *ht
 		reqStatus = ""
 	}
 	nextStatus := "pending"
-	if isAdmin {
+	if !reqApproval && isAdmin {
 		if reqStatus != "" {
 			nextStatus = reqStatus
-		} else if !reqApproval {
+		} else {
 			nextStatus = "done"
 		}
 	}
@@ -600,8 +599,8 @@ func (s *Server) handleImportConsumables(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "FILE_REQUIRED", "请上传 XLSX 文件。")
 		return
 	}
-	parsedRows, parseErrs := xlsx.ParseConsumableImportRows(rows)
-	if len(parsedRows) == 0 && len(parseErrs) > 0 {
+	parsedRows, totalDataRows, parseErrs := xlsx.ParseConsumableImportRows(rows)
+	if totalDataRows == 0 && len(parseErrs) > 0 {
 		writeError(w, http.StatusBadRequest, "INVALID_FILE", strings.Join(parseErrs, "\n"))
 		return
 	}
@@ -616,25 +615,29 @@ func (s *Server) handleImportConsumables(w http.ResponseWriter, r *http.Request)
 
 	aggErrs := append([]string{}, parseErrs...)
 	seenNos := map[string]bool{}
-	validRows := make([]repo.ConsumablePayload, 0, len(parsedRows))
+	type validConsumableRow struct {
+		rowNum  int
+		payload repo.ConsumablePayload
+	}
+	validRows := make([]validConsumableRow, 0, len(parsedRows))
 	for _, row := range parsedRows {
 		no := strings.TrimSpace(row.ConsumableNo)
 		if no != "" {
 			key := strings.ToLower(no)
 			inUse, _ := s.store.IsConsumableNoInUse(no, "")
 			if seenNos[key] || inUse {
-				aggErrs = append(aggErrs, "耗材编号已存在: "+no)
+				aggErrs = append(aggErrs, fmt.Sprintf("第 %d 行：耗材编号已存在: %s", row.RowNum, no))
 				continue
 			}
 			seenNos[key] = true
 		}
 		normCat, ok := catIdx[strings.ToLower(strings.TrimSpace(row.Category))]
 		if !ok {
-			aggErrs = append(aggErrs, "耗材类别不存在: "+row.Category)
+			aggErrs = append(aggErrs, fmt.Sprintf("第 %d 行：耗材类别不存在: %s", row.RowNum, row.Category))
 			continue
 		}
 		if comp, _ := s.store.GetCompanyByCode(row.CompanyCode); comp == nil {
-			aggErrs = append(aggErrs, "公司编码不存在: "+row.CompanyCode)
+			aggErrs = append(aggErrs, fmt.Sprintf("第 %d 行：公司编码不存在: %s", row.RowNum, row.CompanyCode))
 			continue
 		}
 		st := deriveConsumableStatus(row.Status, "", row.Quantity, 0, row.SafetyStock)
@@ -668,7 +671,7 @@ func (s *Server) handleImportConsumables(w http.ResponseWriter, r *http.Request)
 			d := row.Description
 			p.Description = &d
 		}
-		validRows = append(validRows, p)
+		validRows = append(validRows, validConsumableRow{rowNum: row.RowNum, payload: p})
 	}
 
 	if allOrNothing && len(aggErrs) > 0 {
@@ -677,7 +680,7 @@ func (s *Server) handleImportConsumables(w http.ResponseWriter, r *http.Request)
 			"message": strings.Join(aggErrs, "\n"),
 			"data": map[string]any{
 				"imported": 0,
-				"skipped":  len(parsedRows),
+				"skipped":  totalDataRows,
 				"errors":   aggErrs,
 			},
 		})
@@ -686,8 +689,8 @@ func (s *Server) handleImportConsumables(w http.ResponseWriter, r *http.Request)
 
 	imported := 0
 	for _, row := range validRows {
-		if _, err := s.store.CreateConsumable(row); err != nil {
-			aggErrs = append(aggErrs, err.Error())
+		if _, err := s.store.CreateConsumable(row.payload); err != nil {
+			aggErrs = append(aggErrs, fmt.Sprintf("第 %d 行：%s", row.rowNum, err.Error()))
 			continue
 		}
 		imported++
@@ -698,7 +701,7 @@ func (s *Server) handleImportConsumables(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"data": map[string]any{
 			"imported": imported,
-			"skipped":  len(parsedRows) - imported,
+			"skipped":  totalDataRows - imported,
 			"errors":   aggErrs,
 		},
 	})
@@ -954,7 +957,8 @@ func (s *Server) handleGetConsumableInventory(w http.ResponseWriter, r *http.Req
 }
 
 func (s *Server) handleUpdateConsumableInventory(w http.ResponseWriter, r *http.Request) {
-	if _, ok := s.requireAdmin(w, r, "只有系统管理员可以更新盘点任务。"); !ok {
+	user, ok := s.requireAdmin(w, r, "只有系统管理员可以更新盘点任务。")
+	if !ok {
 		return
 	}
 	id := r.PathValue("id")
@@ -963,7 +967,13 @@ func (s *Server) handleUpdateConsumableInventory(w http.ResponseWriter, r *http.
 		writeError(w, http.StatusBadRequest, "INVALID_PAYLOAD", err.Error())
 		return
 	}
-	payload := repo.UpdateConsumableInventoryTaskPayload{}
+	actor := strings.TrimSpace(user.Nickname)
+	if actor == "" {
+		actor = user.ID
+	}
+	payload := repo.UpdateConsumableInventoryTaskPayload{
+		Actor: actor,
+	}
 	if st, ok := body["status"].(string); ok && isValidInventoryStatus(st) {
 		payload.Status = st
 	}

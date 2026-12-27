@@ -11,6 +11,7 @@ import type { AssetCategory } from "@/lib/types/asset-category";
 import type { Company } from "@/lib/types/system";
 import { getApiClient } from "@/lib/http/client";
 import AdminOnly from "@/components/auth/AdminOnly";
+import { usePermissions } from "@/components/providers/PermissionProvider";
 import { extractApiErrorMessage } from "@/lib/utils/api-error";
 import { formatCentsToMoney } from "@/lib/utils/money";
 import AssetDeleteRestoreActions from "@/components/assets/AssetDeleteRestoreActions";
@@ -34,6 +35,7 @@ function buildSearchParams(searchParams: URLSearchParams): SearchParams {
 export default function AssetRecycleBinPage() {
   const { locale = "en" } = useParams();
   const isChinese = locale === "zh";
+  const { isAdmin, userReady } = usePermissions();
   const searchParams = useSearchParams();
   const [categories, setCategories] = useState<AssetCategory[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -65,6 +67,7 @@ export default function AssetRecycleBinPage() {
   );
 
   useEffect(() => {
+    if (!userReady || !isAdmin) return;
     let cancelled = false;
     async function loadDictionaries() {
       try {
@@ -88,9 +91,10 @@ export default function AssetRecycleBinPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userReady, isAdmin]);
 
   useEffect(() => {
+    if (!userReady || !isAdmin) return;
     let cancelled = false;
     async function loadAssets() {
       setLoading(true);
@@ -140,7 +144,7 @@ export default function AssetRecycleBinPage() {
     return () => {
       cancelled = true;
     };
-  }, [resolvedSearchParams, isChinese, refreshKey]);
+  }, [resolvedSearchParams, isChinese, refreshKey, userReady, isAdmin]);
 
   const buildQueryParams = () => {
     const params = new URLSearchParams();

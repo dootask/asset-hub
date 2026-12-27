@@ -196,6 +196,18 @@ func (s *Server) handleCreateApproval(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.auth.IsAdmin(user) {
+		approverID := strings.TrimSpace(resolvedApprover.ID)
+		if approverID == strings.TrimSpace(user.ID) {
+			writeError(w, http.StatusForbidden, "SELF_APPROVAL_FORBIDDEN", "普通成员不能将自己指定为审批人。")
+			return
+		}
+		if !s.isEligibleApprover(approverID, actionCfg) {
+			writeError(w, http.StatusForbidden, "APPROVER_NOT_ELIGIBLE", "指定的审批人不具备审批资格，请选择管理员或具备审批角色的用户。")
+			return
+		}
+	}
+
 	metaWithCfg := map[string]any{}
 	for k, v := range payload.Metadata {
 		metaWithCfg[k] = v
@@ -235,6 +247,17 @@ func (s *Server) handleCreateApproval(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	writeJSON(w, http.StatusCreated, map[string]any{"data": approval})
+}
+
+func (s *Server) isEligibleApprover(approverID string, cfg model.ActionConfig) bool {
+	if cfg.DefaultApproverType == "user" || cfg.DefaultApproverType == "role" {
+		return true
+	}
+	if s.auth.IsAdminID(approverID) || s.auth.IsApproverID(approverID) {
+		return true
+	}
+	inRole, err := s.store.IsUserInAnyRole(approverID)
+	return err == nil && inRole
 }
 
 func (s *Server) canReadApproval(user *auth.RequestUser, approval *model.ApprovalRequest) bool {
@@ -328,6 +351,10 @@ func (s *Server) handleApprovalAction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if action == "approve" || action == "reject" {
+		if !s.auth.IsAdmin(user) && strings.TrimSpace(existing.ApplicantID) == strings.TrimSpace(user.ID) {
+			writeError(w, http.StatusForbidden, "SELF_APPROVAL_FORBIDDEN", "非管理员不能审批自己提交的申请。")
+			return
+		}
 		canApprove := s.auth.IsAdmin(user) || (existing.ApproverID != nil && *existing.ApproverID == user.ID)
 		if !canApprove {
 			writeError(w, http.StatusForbidden, "FORBIDDEN", "当前用户没有审批该请求的权限。")
@@ -415,6 +442,10 @@ func (s *Server) handleReassignApprover(w http.ResponseWriter, r *http.Request) 
 	isAssigned := existing.ApproverID != nil && *existing.ApproverID == user.ID
 	if !s.auth.IsAdmin(user) && !isAssigned && !s.auth.CanApprove(user) {
 		writeError(w, http.StatusForbidden, "FORBIDDEN", "只有管理员、当前审批人或具备审批权限的用户可以更换审批人。")
+		return
+	}
+	if !s.auth.IsAdmin(user) && apvID == strings.TrimSpace(existing.ApplicantID) {
+		writeError(w, http.StatusForbidden, "SELF_APPROVAL_FORBIDDEN", "不能将审批人更换为申请人本人。")
 		return
 	}
 

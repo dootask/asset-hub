@@ -164,9 +164,14 @@ func normalizeAssetStatus(val string) string {
 	return ""
 }
 
-func ParseAssetImportRows(rows [][]string) ([]repo.AssetPayload, []string) {
+type ParsedAssetRow struct {
+	RowNum  int
+	Payload repo.AssetPayload
+}
+
+func ParseAssetImportRows(rows [][]string) ([]ParsedAssetRow, int, []string) {
 	if len(rows) == 0 {
-		return nil, []string{"文件内容为空"}
+		return nil, 0, []string{"文件内容为空"}
 	}
 	resolved := make([]string, len(rows[0]))
 	present := map[string]bool{}
@@ -183,7 +188,7 @@ func ParseAssetImportRows(rows [][]string) ([]repo.AssetPayload, []string) {
 		}
 	}
 	if len(missing) > 0 {
-		return nil, []string{"缺少字段: " + strings.Join(missing, ", ")}
+		return nil, 0, []string{"缺少字段: " + strings.Join(missing, ", ")}
 	}
 
 	hasData := false
@@ -199,11 +204,12 @@ func ParseAssetImportRows(rows [][]string) ([]repo.AssetPayload, []string) {
 		}
 	}
 	if !hasData {
-		return nil, []string{"缺少数据行"}
+		return nil, 0, []string{"缺少数据行"}
 	}
 
-	var parsed []repo.AssetPayload
+	var parsed []ParsedAssetRow
 	var errs []string
+	totalDataRows := 0
 	for lineIdx, cells := range rows[1:] {
 		nonEmpty := false
 		for _, c := range cells {
@@ -215,6 +221,7 @@ func ParseAssetImportRows(rows [][]string) ([]repo.AssetPayload, []string) {
 		if !nonEmpty {
 			continue
 		}
+		totalDataRows++
 		rec := map[string]string{}
 		for idx, key := range resolved {
 			if key == "" || idx >= len(cells) {
@@ -230,29 +237,29 @@ func ParseAssetImportRows(rows [][]string) ([]repo.AssetPayload, []string) {
 			}
 		}
 		if len(rowMissing) > 0 {
-			errs = append(errs, fmt.Sprintf("第 %d 行缺少字段: %s", rowNum, strings.Join(rowMissing, ", ")))
+			errs = append(errs, fmt.Sprintf("第 %d 行：缺少字段: %s", rowNum, strings.Join(rowMissing, ", ")))
 			continue
 		}
 		status := normalizeAssetStatus(rec["status"])
 		if status == "" {
-			errs = append(errs, fmt.Sprintf("第 %d 行的状态值无效: %s", rowNum, rec["status"]))
+			errs = append(errs, fmt.Sprintf("第 %d 行：状态值无效: %s", rowNum, rec["status"]))
 			continue
 		}
 		compCode := strings.ToUpper(rec["companyCode"])
 		if compCode == "" {
-			errs = append(errs, fmt.Sprintf("第 %d 行缺少字段: companyCode", rowNum))
+			errs = append(errs, fmt.Sprintf("第 %d 行：缺少字段: companyCode", rowNum))
 			continue
 		}
 		pDate, ok := normalizeDateCell(rec["purchaseDate"])
 		if !ok {
-			errs = append(errs, fmt.Sprintf("第 %d 行的购买日期格式无效: %s", rowNum, rec["purchaseDate"]))
+			errs = append(errs, fmt.Sprintf("第 %d 行：购买日期格式无效: %s", rowNum, rec["purchaseDate"]))
 			continue
 		}
 		var priceCents *int64
 		if rec["purchasePrice"] != "" {
 			priceCents = model.CoerceMoneyToCents(rec["purchasePrice"])
 			if priceCents == nil {
-				errs = append(errs, fmt.Sprintf("第 %d 行的采购价格无效: %s", rowNum, rec["purchasePrice"]))
+				errs = append(errs, fmt.Sprintf("第 %d 行：采购价格无效: %s", rowNum, rec["purchasePrice"]))
 				continue
 			}
 		}
@@ -261,12 +268,12 @@ func ParseAssetImportRows(rows [][]string) ([]repo.AssetPayload, []string) {
 			currency = strings.ToUpper(rec["purchaseCurrency"])
 		}
 		if len(currency) > 10 {
-			errs = append(errs, fmt.Sprintf("第 %d 行的币种不合法: %s", rowNum, rec["purchaseCurrency"]))
+			errs = append(errs, fmt.Sprintf("第 %d 行：币种不合法: %s", rowNum, rec["purchaseCurrency"]))
 			continue
 		}
 		expAt, ok := normalizeDateCell(rec["expiresAt"])
 		if !ok {
-			errs = append(errs, fmt.Sprintf("第 %d 行的过期时间格式无效: %s", rowNum, rec["expiresAt"]))
+			errs = append(errs, fmt.Sprintf("第 %d 行：过期时间格式无效: %s", rowNum, rec["expiresAt"]))
 			continue
 		}
 
@@ -296,9 +303,9 @@ func ParseAssetImportRows(rows [][]string) ([]repo.AssetPayload, []string) {
 		if note != "" {
 			p.Note = &note
 		}
-		parsed = append(parsed, p)
+		parsed = append(parsed, ParsedAssetRow{RowNum: rowNum, Payload: p})
 	}
-	return parsed, errs
+	return parsed, totalDataRows, errs
 }
 
 var consumableHeaderMap = map[string]string{
@@ -341,6 +348,7 @@ var consumableHeaderMap = map[string]string{
 var consumableRequiredHeaders = []string{"name", "category", "companyCode", "quantity", "unit", "keeper", "location", "safetyStock"}
 
 type ParsedConsumableRow struct {
+	RowNum             int
 	ConsumableNo       string
 	Name               string
 	SpecModel          string
@@ -357,9 +365,9 @@ type ParsedConsumableRow struct {
 	Status             string
 }
 
-func ParseConsumableImportRows(rows [][]string) ([]ParsedConsumableRow, []string) {
+func ParseConsumableImportRows(rows [][]string) ([]ParsedConsumableRow, int, []string) {
 	if len(rows) == 0 {
-		return nil, []string{"文件内容为空"}
+		return nil, 0, []string{"文件内容为空"}
 	}
 	resolved := make([]string, len(rows[0]))
 	present := map[string]bool{}
@@ -376,7 +384,7 @@ func ParseConsumableImportRows(rows [][]string) ([]ParsedConsumableRow, []string
 		}
 	}
 	if len(missing) > 0 {
-		return nil, []string{"缺少字段: " + strings.Join(missing, ", ")}
+		return nil, 0, []string{"缺少字段: " + strings.Join(missing, ", ")}
 	}
 	hasData := false
 	for _, r := range rows[1:] {
@@ -391,11 +399,12 @@ func ParseConsumableImportRows(rows [][]string) ([]ParsedConsumableRow, []string
 		}
 	}
 	if !hasData {
-		return nil, []string{"缺少数据行"}
+		return nil, 0, []string{"缺少数据行"}
 	}
 
 	var parsed []ParsedConsumableRow
 	var errs []string
+	totalDataRows := 0
 	for idx, cells := range rows[1:] {
 		nonEmpty := false
 		for _, c := range cells {
@@ -407,6 +416,7 @@ func ParseConsumableImportRows(rows [][]string) ([]ParsedConsumableRow, []string
 		if !nonEmpty {
 			continue
 		}
+		totalDataRows++
 		rowNum := idx + 2
 		rec := map[string]string{}
 		for ci, key := range resolved {
@@ -422,29 +432,29 @@ func ParseConsumableImportRows(rows [][]string) ([]ParsedConsumableRow, []string
 			}
 		}
 		if len(rowMissing) > 0 {
-			errs = append(errs, fmt.Sprintf("第 %d 行缺少字段: %s", rowNum, strings.Join(rowMissing, ", ")))
+			errs = append(errs, fmt.Sprintf("第 %d 行：缺少字段: %s", rowNum, strings.Join(rowMissing, ", ")))
 			continue
 		}
 		compCode := strings.ToUpper(rec["companyCode"])
 		if compCode == "" {
-			errs = append(errs, fmt.Sprintf("第 %d 行缺少字段: companyCode", rowNum))
+			errs = append(errs, fmt.Sprintf("第 %d 行：缺少字段: companyCode", rowNum))
 			continue
 		}
 		qtyF, err := strconv.ParseFloat(rec["quantity"], 64)
 		if err != nil || qtyF < 0 {
-			errs = append(errs, fmt.Sprintf("第 %d 行 quantity 无效", rowNum))
+			errs = append(errs, fmt.Sprintf("第 %d 行：quantity 无效", rowNum))
 			continue
 		}
 		safeF, err := strconv.ParseFloat(rec["safetyStock"], 64)
 		if err != nil || safeF < 0 {
-			errs = append(errs, fmt.Sprintf("第 %d 行 safetyStock 无效", rowNum))
+			errs = append(errs, fmt.Sprintf("第 %d 行：safetyStock 无效", rowNum))
 			continue
 		}
 		var priceCents *int64
 		if rec["purchasePrice"] != "" {
 			priceCents = model.CoerceMoneyToCents(rec["purchasePrice"])
 			if priceCents == nil {
-				errs = append(errs, fmt.Sprintf("第 %d 行的采购价格无效: %s", rowNum, rec["purchasePrice"]))
+				errs = append(errs, fmt.Sprintf("第 %d 行：采购价格无效: %s", rowNum, rec["purchasePrice"]))
 				continue
 			}
 		}
@@ -453,7 +463,7 @@ func ParseConsumableImportRows(rows [][]string) ([]ParsedConsumableRow, []string
 			currency = strings.ToUpper(rec["purchaseCurrency"])
 		}
 		if len(currency) > 10 {
-			errs = append(errs, fmt.Sprintf("第 %d 行的币种不合法: %s", rowNum, rec["purchaseCurrency"]))
+			errs = append(errs, fmt.Sprintf("第 %d 行：币种不合法: %s", rowNum, rec["purchaseCurrency"]))
 			continue
 		}
 		statusInput := ""
@@ -462,6 +472,7 @@ func ParseConsumableImportRows(rows [][]string) ([]ParsedConsumableRow, []string
 			statusInput = "archived"
 		}
 		parsed = append(parsed, ParsedConsumableRow{
+			RowNum:             rowNum,
 			ConsumableNo:       rec["consumableNo"],
 			Name:               rec["name"],
 			SpecModel:          rec["specModel"],
@@ -478,7 +489,7 @@ func ParseConsumableImportRows(rows [][]string) ([]ParsedConsumableRow, []string
 			Status:             statusInput,
 		})
 	}
-	return parsed, errs
+	return parsed, totalDataRows, errs
 }
 
 func BuildAssetTemplateXlsx(lang string) ([]byte, error) {

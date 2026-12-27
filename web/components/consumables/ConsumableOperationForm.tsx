@@ -123,12 +123,15 @@ export default function ConsumableOperationForm({
   const [submitting, setSubmitting] = useState(false);
   const feedback = useAppFeedback();
 
-  const requiresApproval = CONFIG_MAP[operationType]?.requiresApproval ?? false;
   const showQuantity = TYPES_USING_QUANTITY.includes(operationType);
   const showReserved = TYPES_USING_RESERVED.includes(operationType);
 
   const activeConfig =
     configMap[approvalTypeToActionConfigId(operationType as ApprovalType)];
+  const requiresApproval =
+    activeConfig?.requiresApproval ??
+    CONFIG_MAP[operationType]?.requiresApproval ??
+    false;
   const userApproverCandidates = useMemo(() => {
     if (!activeConfig || activeConfig.defaultApproverType !== "user") {
       return EMPTY_STRING_ARRAY;
