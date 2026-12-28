@@ -872,7 +872,7 @@ func (s *Server) handleNotifyOverdueBorrows(w http.ResponseWriter, r *http.Reque
 	if !s.isCronRequest(r) {
 		user := s.auth.ResolveRequestUser(r)
 		if user == nil {
-			writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "缺少用户身份信息，请在 DooTask 中打开资产管理。")
+			writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "缺少用户身份信息，请在工作台中打开资产管理。")
 			return
 		}
 		if !s.auth.IsAdmin(user) {

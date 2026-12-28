@@ -1,6 +1,6 @@
 ﻿# Asset Hub
 
-Who borrowed that laptop, when is it due back, and are we running low on supplies? Keep company equipment and consumables tracked inside DooTask from purchase to retirement—no more chasing scattered spreadsheets.
+Who borrowed that laptop, when is it due back, and are we running low on supplies? Keep company equipment and consumables tracked inside your workspace from purchase to retirement—no more chasing scattered spreadsheets.
 
 ## Key Features
 
@@ -14,7 +14,7 @@ Who borrowed that laptop, when is it due back, and are we running low on supplie
 ## Ideal For
 
 - Admin & IT Asset Managers: replace scattered sheets, enforce per-action approvals, reconcile periodic stocktakes, and export clean Excel ledgers
-- Department Leads & Approvers: handle claim, loan, and purchase requests straight from DooTask bot notifications
+- Department Leads & Approvers: handle claim, loan, and purchase requests straight from bot notifications
 - Employees: apply online to borrow, claim, or return gear and view everything currently assigned to them
 
 ## Quick Start

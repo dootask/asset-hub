@@ -134,11 +134,11 @@ export default function AppShell({ children, locale }: Props) {
       <>
         {bridge}
         <Notice
-          title={isChinese ? "请在 DooTask 插件环境中打开" : "Open inside DooTask plugin"}
+          title={isChinese ? "请在工作台环境中打开" : "Open inside your workspace"}
           description={
             isChinese
-              ? "当前访问方式未检测到 DooTask 宿主环境。请从 DooTask 应用中心打开 Asset Hub 插件。"
-              : "This app is intended to run as a DooTask plugin. Please launch Asset Hub from the DooTask app center."
+              ? "当前访问方式未检测到工作台宿主环境，请从应用中心打开资产管理。"
+              : "This app is intended to run inside your workspace. Please launch Asset Hub from the App Center."
           }
         />
       </>
@@ -153,8 +153,8 @@ export default function AppShell({ children, locale }: Props) {
           title={isChinese ? "禁止游客访问" : "Guest access is not allowed"}
           description={
             isChinese
-              ? "未检测到有效的用户信息。请确认已登录 DooTask 后，通过插件入口重新访问 Asset Hub。"
-              : "No valid user context is available. Please ensure you are logged in to DooTask and reopen Asset Hub from the plugin entry."
+              ? "未检测到有效的用户信息，请确认已登录工作区账号后，通过应用中心重新访问资产管理。"
+              : "No valid user context is available. Please ensure you are signed in to your workspace account and reopen Asset Hub from the App Center."
           }
         />
       </>

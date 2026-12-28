@@ -87,7 +87,7 @@ func (s *Server) wrapMiddleware(next http.Handler) http.Handler {
 			if !s.isPublicAPIPath(r2.Method, apiPath) {
 				user := s.auth.ResolveRequestUser(r2)
 				if user == nil {
-					writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "缺少用户身份信息，请在 DooTask 中打开资产管理。")
+					writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "缺少用户身份信息，请在工作台中打开资产管理。")
 					return
 				}
 				r2 = r2.WithContext(auth.WithUser(r2.Context(), user))
@@ -212,7 +212,7 @@ func decodeJSONMap(r *http.Request) (map[string]any, error) {
 func (s *Server) requireAdmin(w http.ResponseWriter, r *http.Request, message string) (*auth.RequestUser, bool) {
 	user := auth.UserFromContext(r.Context())
 	if user == nil {
-		writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "缺少用户身份信息，请在 DooTask 中打开资产管理。")
+		writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "缺少用户身份信息，请在工作台中打开资产管理。")
 		return nil, false
 	}
 	if !s.auth.IsAdmin(user) {
@@ -284,7 +284,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	user := auth.UserFromContext(r.Context())
 	if user == nil {
-		writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "缺少用户身份信息，请在 DooTask 中打开资产管理。")
+		writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "缺少用户身份信息，请在工作台中打开资产管理。")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
